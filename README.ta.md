@@ -19,9 +19,9 @@
 
 | | |
 |---|---|
-| வடிவமைப்பு (ஆங்கிலத்தில்) | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
-| முடிவுகள் (ஆங்கிலத்தில்) | [docs/DECISIONS/](docs/DECISIONS/) |
-| eTamil-இல் கட்ட வேண்டிய திறன்கள் | [docs/CAPABILITIES.md](docs/CAPABILITIES.md) |
+| வடிவமைப்பு (ஆங்கிலத்தில்) | [urY/ARCHITECTURE.md](urY/ARCHITECTURE.md) |
+| முடிவுகள் (ஆங்கிலத்தில்) | [urY/DECISIONS/](urY/DECISIONS/) |
+| eTamil-இல் கட்ட வேண்டிய திறன்கள் | [urY/CAPABILITIES.md](urY/CAPABILITIES.md) |
 | மொழியும் நூலகங்களும் | [Maruff/eTamil_lang](https://github.com/Maruff/eTamil_lang) — eTamil 1.4.2 |
 
 ## கருத்து
@@ -53,7 +53,7 @@ nivaqi-இல் மிகக் குறைந்த நிரலே இரு
 அமைப்புகள், migrations, விதைத் தரவு, ciRal கட்டமைப்பைக் கொண்டு உருவாக்கப்படும்
 திரைகள். எந்த வணிக விதியும், இரு தொகுதிகள் பகிர்ந்துகொள்ளும் எந்த உதவிச் செயலும்
 இங்கு இருக்காது; அப்படி ஒன்று இருந்தால் அது உடனே `nUlakam`-க்கோ ciRal-க்கோ
-மாற்றப்படும் ([முடிவு 0017](docs/DECISIONS/0017-where-code-lives.md)).
+மாற்றப்படும் ([முடிவு 0017](urY/DECISIONS/0017-where-code-lives.md)).
 
 ## முன்னோடிகள்
 
@@ -77,9 +77,9 @@ MNC நிறுவனம் முதலில் வருகிறது; ஏ
 |---|---|
 | வணிக விதிகள் | **eTamil**, `nUlakam`-இல் |
 | Routes, சேமிப்பு, ஒருங்கிணைப்பு | **eTamil**, இங்கே |
-| இடைமுகம் | React + Next.js + TypeScript, காட்சி மட்டுமே; கட்டமைப்பு [eTamil-ciRal](https://github.com/Maruff/eTamil-ciRal)-இல் ([முடிவு 0016](docs/DECISIONS/0016-front-end.md)) |
+| இடைமுகம் | React + Next.js + TypeScript, காட்சி மட்டுமே; கட்டமைப்பு [eTamil-ciRal](https://github.com/Maruff/eTamil-ciRal)-இல் ([முடிவு 0016](urY/DECISIONS/0016-front-end.md)) |
 | தரவுத்தளம் | மேகத்தில் PostgreSQL; edge-இலும் PoS-இலும் SQLite |
-| பின்னணி மொழி | **முன்னிருப்பாக eTamil**; விதிவிலக்குகள் பதிவு செய்யப்படுகின்றன ([முடிவு 0014](docs/DECISIONS/0014-databases-and-language.md)) |
+| பின்னணி மொழி | **முன்னிருப்பாக eTamil**; விதிவிலக்குகள் பதிவு செய்யப்படுகின்றன ([முடிவு 0014](urY/DECISIONS/0014-databases-and-language.md)) |
 | விற்பனை முனையம் (PoS) | ஆண்ட்ராய்டில் தனி eTamil செயல்முறை; இணையமின்றி இயங்கும்; உள்ளூர் SQLite |
 
 ## ஆவணங்கள்
@@ -88,7 +88,7 @@ MNC நிறுவனம் முதலில் வருகிறது; ஏ
 ஆங்கிலத்திலும் தமிழிலும் எழுதப்படும்: `X.md` உடன் அதன் இணை `X.ta.md`. இது தானாகச்
 சரிபார்க்கப்படுகிறது (`karuvi/qamiz_iNY_caripArppu.qmz`, CI-இல் இயங்கும்). இந்த README-யின்
 ஆங்கிலப் பதிப்பு [README.md](README.md). நிரல் குறிப்புகள் eTamil மரபைப் பின்பற்றும்
-(ஆங்கிலம் `__…__`-க்குள், தமிழ் சாதாரண உரையாக). `docs/` — வடிவமைப்பு, முடிவுகள், திறன்
+(ஆங்கிலம் `__…__`-க்குள், தமிழ் சாதாரண உரையாக). `urY/` — வடிவமைப்பு, முடிவுகள், திறன்
 பட்டியல் — முடிவின்படி ஆங்கிலத்தில் மட்டுமே இருக்கும். இந்தத் தமிழ் உரை முதல் வரைவு;
 உரிமையாளர் பின்னர் படித்துத் தேவையானதைத் திருத்துவார்.
 

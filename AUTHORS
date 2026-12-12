@@ -51,7 +51,7 @@ nivaqi imports nUlakam, the eTamil standard library, which is AGPL-3.0-or-later
 in Maruff/eTamil_lang. All nivaqi repositories are public, so the licences are
 consistent and nothing turns on the boundary between them.
 
-See docs/DECISIONS/0008-repositories-and-licence.md for the one licensing
+See urY/DECISIONS/0008-repositories-and-licence.md for the one licensing
 question that is still open — it concerns the separate private products (AI, BI
 and the Customizing Studio), not this repository.
 
@@ -66,7 +66,7 @@ being a list of two people and becomes the list of everyone the licence has to
 be honoured towards.
 
 Before accepting a first external contribution, read
-docs/DECISIONS/0008-repositories-and-licence.md: whether a contributor licence
+urY/DECISIONS/0008-repositories-and-licence.md: whether a contributor licence
 agreement is wanted is a decision with a closing window, not an open one.
 
 

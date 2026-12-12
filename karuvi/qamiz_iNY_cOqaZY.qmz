@@ -57,12 +57,12 @@
                   "a link on line 15 is too far down");
 
 // __--- which documents are found ---------------------------------------------------__
-// __The ok fixture also holds docs/ARCHITECTURE.md and a node_modules README. Neither__
-// __is listed: docs/ is English only by decision, and node_modules is not ours.__
+// __The ok fixture also holds urY/ARCHITECTURE.md and a node_modules README. Neither__
+// __is listed: urY/ is English only by decision, and node_modules is not ours.__
 
 ஓட்டம் = சமம்(ஓட்டம், ஆவணங்கள்_தேடு(மாதிரி("ok")),
               ["README.md", "README.ta.md", "carakku/README.md", "carakku/README.ta.md"],
-              "the documents found, below the top level too, without docs/ or node_modules");
+              "the documents found, below the top level too, without urY/ or node_modules");
 
 // __--- whole fixtures --------------------------------------------------------------__
 

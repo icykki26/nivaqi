@@ -363,7 +363,7 @@ value** — pass it the balance and the limit, not a connection.
 ```
 nivaqi/
   README.md  README.ta.md  AUTHORS  LICENSE
-  docs/
+  urY/
     ARCHITECTURE.md          this document
     DECISIONS/               one numbered file per decision
     CAPABILITIES.md          what is still to build in eTamil
@@ -812,7 +812,7 @@ Per module, seven files, each with one job:
 each linking to the other at the top ([decision 0017](DECISIONS/0017-where-code-lives.md)). Code
 comments follow the eTamil convention, English inside `__…__` and Tamil in plain
 text, and the interface is in both languages from the first screen. The Tamil is
-a first draft until a Tamil speaker has read it. `docs/` — this document, the decision
+a first draft until a Tamil speaker has read it. `urY/` — this document, the decision
 records and the capability list — is English only, by decision. An automated check
 (`karuvi/qamiz_iNY_caripArppu.qmz`, run in CI) enforces the twins everywhere else.
 

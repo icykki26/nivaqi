@@ -17,7 +17,7 @@ mukappu/.vite/
 # Filled documents and generated PDFs
 viLYvu/
 *.pdf
-!docs/**/*.pdf
+!urY/**/*.pdf
 
 # Editor and OS
 .vscode/

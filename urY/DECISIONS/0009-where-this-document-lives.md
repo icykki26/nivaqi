@@ -10,7 +10,7 @@ application's own architecture document.
 
 ## Decision
 
-It lives in the nivaqi repository, at `docs/ARCHITECTURE.md` —
+It lives in the nivaqi repository, at `urY/ARCHITECTURE.md` —
 `github.com/icykki26/nivaqi`, and `D:\src\nivaqi` locally. The owner pushes.
 
 `eTamil_lang/docs/INDEX.md` keeps a one-line pointer to it, recording that

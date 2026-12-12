@@ -19,9 +19,9 @@ library and so lives in `nUlakam`; nivaqi holds only the application built from 
 
 | | |
 |---|---|
-| Architecture | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
-| Decisions | [docs/DECISIONS/](docs/DECISIONS/) |
-| Capabilities to build in eTamil | [docs/CAPABILITIES.md](docs/CAPABILITIES.md) |
+| Architecture | [urY/ARCHITECTURE.md](urY/ARCHITECTURE.md) |
+| Decisions | [urY/DECISIONS/](urY/DECISIONS/) |
+| Capabilities to build in eTamil | [urY/CAPABILITIES.md](urY/CAPABILITIES.md) |
 | Language and libraries | [Maruff/eTamil_lang](https://github.com/Maruff/eTamil_lang) — eTamil 1.4.2 |
 
 ## The idea
@@ -52,7 +52,7 @@ application code against 3,029 for the same domain logic written conventionally.
 nivaqi holds very little code: routes, the mapping to the database, configuration,
 migrations, seed data, and screens composed from the ciRal framework. It holds no
 business rule and no helper that two modules share. Anything like that moves at once
-to `nUlakam` or to ciRal ([decision 0017](docs/DECISIONS/0017-where-code-lives.md)).
+to `nUlakam` or to ciRal ([decision 0017](urY/DECISIONS/0017-where-code-lives.md)).
 
 ## The pilots
 
@@ -75,9 +75,9 @@ nivaqi.
 |---|---|
 | Business rules | **eTamil**, in `nUlakam` |
 | Routes, persistence, orchestration | **eTamil**, here |
-| Interface | React + Next.js + TypeScript, presentation only; the framework is in [eTamil-ciRal](https://github.com/Maruff/eTamil-ciRal) ([decision 0016](docs/DECISIONS/0016-front-end.md)) |
+| Interface | React + Next.js + TypeScript, presentation only; the framework is in [eTamil-ciRal](https://github.com/Maruff/eTamil-ciRal) ([decision 0016](urY/DECISIONS/0016-front-end.md)) |
 | Database | PostgreSQL in the cloud; SQLite on the edge and in the PoS |
-| Backend language | **eTamil by default**; exceptions are recorded ([decision 0014](docs/DECISIONS/0014-databases-and-language.md)) |
+| Backend language | **eTamil by default**; exceptions are recorded ([decision 0014](urY/DECISIONS/0014-databases-and-language.md)) |
 | Point of sale | A separate eTamil process on Android, offline-first, over local SQLite |
 
 ## Documentation
@@ -86,7 +86,7 @@ Everything a person reads to use or extend nivaqi inside a code folder is writte
 English and in Tamil: `X.md` and its twin `X.ta.md`. An automated check enforces it
 (`karuvi/qamiz_iNY_caripArppu.qmz`, run in CI). This README's Tamil twin is
 [README.ta.md](README.ta.md). Code comments follow the eTamil convention (English
-inside `__…__`, Tamil in plain text). `docs/` — the architecture, the decisions and
+inside `__…__`, Tamil in plain text). `urY/` — the architecture, the decisions and
 the capability list — is English only, by decision. The Tamil text is a first draft;
 the owner will review it.
 

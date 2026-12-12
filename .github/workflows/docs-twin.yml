@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Isha Maruff and Esan Maruff
 #
-# Every document outside docs/ has its Tamil twin (decision 0017). The check is an
+# Every document outside urY/ has its Tamil twin (decision 0017). The check is an
 # eTamil program, so it runs on a pinned eTamil release, verified against the
 # checksum published beside it.
 

@@ -35,13 +35,13 @@ helper that two modules share**. Anything like that moves at once to `nUlakam`
 - Every document a person reads to use or extend nivaqi, **inside a code folder**,
   has an English file and a Tamil twin: `X.md` and `X.ta.md`, each linking to the
   other at the top. That includes the root README and every module's documents.
-- **`docs/` is English only, by decision**: the architecture, the decision records
+- **`urY/` is English only, by decision**: the architecture, the decision records
   and the capability list. The check skips it.
 - Code comments follow the eTamil convention: English inside `__…__`, Tamil in
   plain text.
 - The interface is in both languages from the first screen.
 - **An automated check enforces the twins.** `karuvi/qamiz_iNY_caripArppu.qmz` is
-  an eTamil program. It finds every document outside `docs/`, `.git`, `.github`,
+  an eTamil program. It finds every document outside `urY/`, `.git`, `.github`,
   `node_modules` and the test fixtures. It requires each `X.md` to have an
   `X.ta.md` and the other way round, and each to link to the other within its first
   twelve lines. It requires the same number of headings, table rows and code fences
@@ -81,7 +81,7 @@ helper that two modules share**. Anything like that moves at once to `nUlakam`
 - **The kernel in eTamil-ciRal.** ciRal is for JavaScript and TypeScript.
 - **Libraries inside nivaqi.** That is how an application quietly grows a private
   copy of a standard library.
-- **English-only documentation inside a code folder.** `docs/` is English only, by
+- **English-only documentation inside a code folder.** `urY/` is English only, by
   decision; everything else is written twice.
 
 ## Open

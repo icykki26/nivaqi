@@ -3,7 +3,7 @@
 // __karuvi/qamiz_iNY.qmz — தமிழ் இணை: every document has its Tamil twin__
 // ஒவ்வொரு ஆவணத்துக்கும் அதன் தமிழ் இணை உள்ளதா என்று சரிபார்க்கும் கருவி
 //
-// __The rule (decision 0017): every Markdown file outside docs/ is written twice,__
+// __The rule (decision 0017): every Markdown file outside urY/ is written twice,__
 // __X.md in English and X.ta.md in Tamil, and each links to the other near the top.__
 // __docs/ is English only by decision, so it is skipped, as are .git, .github,__
 // __node_modules and the test fixtures.__
@@ -32,7 +32,7 @@
 
 // __Folders, relative to the root, whose documents are not checked.__
 // எந்தக் கோப்புறைகளின் ஆவணங்கள் சரிபார்க்கப்படாது
-செயல் விலக்கு_முன்னொட்டுகள்() { திரும்பு ["docs/", ".github/", "karuvi/fixtures/"]; }
+செயல் விலக்கு_முன்னொட்டுகள்() { திரும்பு ["urY/", ".github/", "karuvi/fixtures/"]; }
 
 // __Folders, at any depth, that are never entered.__
 // எங்கிருந்தாலும் உள்ளே செல்லக்கூடாத கோப்புறைகள்
