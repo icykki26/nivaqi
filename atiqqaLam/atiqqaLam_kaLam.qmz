@@ -22,6 +22,13 @@
     தளம்_செய் "SELECT set_config('app.tenant_id', $1, true), set_config('app.company_id', $2, true)", ["" & குத்தகை, "" & நிறுவனம்];
 }
 
+// kaLam_படிக்க_தொடங்கு(குத்தகை, நிறுவனம்) — a READ-ONLY transaction on ONE snapshot, for reports.
+// __REPEATABLE READ: every query in the report sees the same data, so a total and the rows beneath it cannot disagree; READ ONLY: a report cannot write by mistake.__
+செயல் kaLam_படிக்க_தொடங்கு(குத்தகை, நிறுவனம்) {
+    தளம்_செய் "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY", [];
+    தளம்_செய் "SELECT set_config('app.tenant_id', $1, true), set_config('app.company_id', $2, true)", ["" & குத்தகை, "" & நிறுவனம்];
+}
+
 // kaLam_முடி() — COMMIT; kaLam_திரும்பு() — ROLLBACK. These are the only two places these words are written.
 செயல் kaLam_முடி() { தளம்_செய் "COMMIT", []; }
 செயல் kaLam_திரும்பு() { தளம்_செய் "ROLLBACK", []; }

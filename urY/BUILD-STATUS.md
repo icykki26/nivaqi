@@ -53,13 +53,22 @@ Three routes join the sale: `POST /api/v1/purchases/bills`, `/api/v1/sales/retur
 - The new library functions (`atiqqaLam_நாள்_சரியா`, `atiqqaLam_முழு_எண்ணா`, `atiqqaLam_உரையா`, `atiqqaLam_எண்ணா`, `vaNikam_வரி_சேர்`, `vaNikam_கொள்முதல்_வரி`, `vaNikam_கொள்முதல்_கூட்டு`, `vaNikam_விகிதப்_பங்கு`) have suites (atiqqaLam 58, vaNikam 46) on branch `feat/nivaqi-libs`, uncommitted.
 - Found by running: eTamil stops the WHOLE program on a date it cannot read (`'garbage' is not a date`) or on arithmetic over the wrong type, so a request could crash the server. Every request field is now type-checked and every date validated before use, in the sale as well. A token that is signed but lacks a claim is refused (401).
 
+## Expiring stock and reports (added 2026-12-13)
+
+Six read-only routes (module `vaNikam_aRikkY.qmz`, dispatched by `வழி_படி` in `vaNikam_vaZi.qmz`): `GET /api/v1/stock/expiring`, `/reports/stock-valuation`, `/trial-balance`, `/income-statement`, `/balance-sheet`, `/schedule-register`. The Expiring screen in `mukappu/` already called `/stock/expiring?days=90`; it now has its endpoint, with the fields it reads.
+
+- `karuvi/aRikkY_pg_cOqaZY.qmz`: **101 of 101** against PostgreSQL. Stock is bought and sold through the real purchase and sale code, so the ledger the reports read was written by the code under test. Covers the expiry window and bands (expired, 30, 90), an emptied batch left out, valuation against the stock account (a 30000 gap reported as `reconciles: false` and then closed), trial balance, income statement and balance sheet agreeing with the sales that made them, the register with its limit, and every bad parameter (letters, negatives, SQL, impossible dates, from after to).
+- Real HTTP (`etamil --server`, `curl`): all six routes on a throwaway database. Stock 150 bought, 10 sold, the books balanced, valuation reconciled, a bad `days` 400, no token 401, and no connection left idle in a transaction.
+- New library functions with suites: `atiqqaLam_உரையிலிருந்து_முழு_எண்` (68 in atiqqaLam), `carakku_எல்லைகள்`, `carakku_இருப்பு_கூட்டு`, `carakku_மதிப்பீடு_ஒப்பீடு` (54 in carakku), on `feat/nivaqi-libs`, uncommitted.
+- Found by running: FEFO would not sell the batch with 20 days left (the company's minimum days to sell), so a sale took the 75-day batch. That is the rule working, and it means stock inside that window can only be written off or returned, never sold.
+
 ## Written, syntax-checked only, NOT run
 
 - `mukappu/`: Next.js sources; dependencies not installed, not type-checked, not built.
 
 ## Not built
 
-Purchase orders, accounting and report routes; sign-in; payments to vendors; split tender, credit sales and sales returns; a permission check on the sale route; the `/stock/expiring`
+Purchase orders, accounting entries by hand (write-off, adjustments), GST returns, sign-in; payments to vendors; split tender, credit sales and sales returns; a permission check on the sale route; the `/stock/expiring`
 route; `uqavi/` examples; CI; Playwright; the nUlakam README table rows. See `OPEN-QUESTIONS.md` Q21-Q28.
 
 ## Findings worth knowing

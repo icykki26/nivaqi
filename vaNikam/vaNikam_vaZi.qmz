@@ -9,6 +9,7 @@
 இறக்கு "vaNikam_viRpanY.qmz";
 இறக்கு "vaNikam_koLmutal.qmz";
 இறக்கு "vaNikam_tiruppam.qmz";
+இறக்கு "vaNikam_aRikkY.qmz";
 
 // வழி_கையாள்(தலைப்பு_, உடல்_உரை, வகை_) — returns {நிலைக்_குறி, விடை_உடல்}
 // __வகை_: "sale", "purchase_bill", "sales_return" or "purchase_return". Nothing is read from the body until the caller is signed in.__
@@ -22,4 +23,12 @@
     (வகை_ == "sales_return") எனில் { திரும்பு விற்பனைத்_திருப்பம்_உருவாக்கு(மதிப்பு(அ), மதிப்பு(உ)); }
     (வகை_ == "purchase_return") எனில் { திரும்பு கொள்முதல்_திருப்பம்_உருவாக்கு(மதிப்பு(அ), மதிப்பு(உ)); }
     திரும்பு விடை_பிழை(500, "தெரியாத வழி  (unknown route)");
+}
+
+// வழி_படி(தலைப்பு_, வினா_, வகை_) — the same for a read-only GET: authorise, then the report named by வகை_ with the URL's query string
+// __வகை_ is a report kind for அறிக்கை_உருவாக்கு. Nothing is read from the query string until the caller is signed in.__
+செயல் வழி_படி(தலைப்பு_, வினா_, வகை_) {
+    அ = அங்கீகாரம்(தலைப்பு_);
+    (தவறா(அ)) எனில் { திரும்பு தவறு_மதிப்பு(அ); }
+    திரும்பு அறிக்கை_உருவாக்கு(மதிப்பு(அ), வினா_, வகை_);
 }

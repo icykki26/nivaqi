@@ -1,0 +1,202 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Isha Maruff and Esan Maruff
+// __karuvi/aRikkY_pg_cOqaZY.qmz — the read-only routes against a REAL PostgreSQL: expiring stock, valuation, statements, register__
+// __Run:  NIVAQI_DB="host=127.0.0.1 port=54329 dbname=nivaqi user=nivaqi password=dev-only"  ETAMIL_JWT_SECRET=<any test secret>__
+// __      ETAMIL_PATH=<eTamil_lang with nUlakam>  etamil --vm karuvi/aRikkY_pg_cOqaZY.qmz__
+// __Needs the migrations (itam/0001-0005) and the demo seed. The stock, vendors, rates and schedule are TEST DATA made here and rolled back.__
+// __Stock is bought and sold through the real purchase and sale code, so the ledger the reports read was written by the code under test.__
+
+இறக்கு "nUlakam/cOqaZY/cOqaZY.qmz";
+இறக்கு "../atiqqaLam/atiqqaLam_kaLam.qmz";
+இறக்கு "../vaNikam/vaNikam_vaZi.qmz";
+
+செயல் எண்ணு(கேள்வி, அளவுருக்கள்) {
+    தளம்_வினா கேள்வி, அளவுருக்கள், வ_;
+    திரும்பு வ_[0].n;
+}
+// வரி_பெயர்(வரிகள், பெயர்) — the amount of the statement line with this name, or 0
+செயல் தொகை_காண்(வரிகள், பெயர்_) {
+    ஒவ்வொரு ஒன்று இல் வரிகள் { (ஒன்று.name == பெயர்_) எனில் { திரும்பு ஒன்று.amount; } }
+    திரும்பு 0;
+}
+
+ஓட்டம் = சோதனை_தொடக்கம்("PostgreSQL — reports");
+kaLam_இணை();
+பயனர் = { tenant_id: 1, company_id: 1, user_id: 1 };
+நல்ல_சீட்டு = சீட்டு_ஆக்கு(ஜேசான்_ஆக்கு({ tenant_id: 1, company_id: 1, user_id: 1 }), 600);
+குறை_சீட்டு = சீட்டு_ஆக்கு(ஜேசான்_ஆக்கு({ tenant_id: 1, company_id: 1 }), 600);
+இன்று_நாள் = இன்று();
+
+// __--- the front door, with the REAL read-only transaction (run before the test's own transaction opens) -------------------__
+ஓட்டம் = சமம்(ஓட்டம், வழி_படி("", {}, "trial_balance").நிலைக்_குறி, 401, "no token: 401");
+ஓட்டம் = சமம்(ஓட்டம், வழி_படி("Bearer " & குறை_சீட்டு, {}, "trial_balance").நிலைக்_குறி, 401, "a token without user_id: 401");
+முன்_தலை = வழி_படி("Bearer " & நல்ல_சீட்டு, { as_of: இன்று_நாள் }, "trial_balance");
+ஓட்டம் = சமம்(ஓட்டம், முன்_தலை.நிலைக்_குறி, 200, "a signed-in request runs the report in its own read-only snapshot");
+ஓட்டம் = உறுதிசெய்(ஓட்டம், முன்_தலை.விடை_உடல்.balanced, "an empty ledger balances");
+ஓட்டம் = சமம்(ஓட்டம், வழி_படி("Bearer " & நல்ல_சீட்டு, { days: "abc" }, "expiring").நிலைக்_குறி, 400, "a bad query value is a 400 through the front door too");
+ஓட்டம் = சமம்(ஓட்டம், வழி_படி("Bearer " & நல்ல_சீட்டு, {}, "no_such_report").நிலைக்_குறி, 500, "an unknown report kind");
+ஓட்டம் = சமம்(ஓட்டம், வழி_படி("Bearer " & நல்ல_சீட்டு, "x", "trial_balance").நிலைக்_குறி, 400, "a query that is not a record is refused");
+
+kaLam_பரிவர்த்தனை_தொடங்கு(1, 1);
+
+// __--- test data --------------------------------------------------------------------------------------------------------------__
+தளம்_வினா "SELECT category_id FROM unit_category WHERE tenant_id = 1 AND name = 'tablet'", [], வகை;
+தளம்_வினா "SELECT warehouse_id FROM warehouse WHERE tenant_id = 1 AND company_id = 1", [], கிடங்கு;
+தளம்_செய் "INSERT INTO tax_rate (tenant_id, hsn, rate_text, effective_from, verified, source) VALUES (1, 'TEST-HSN', '12', '2026-01-01', FALSE, 'test data only')", [];
+தளம்_செய் "INSERT INTO drug_schedule (code, tenant_id, requires_prescription, register_required, verified, source, effective_from) VALUES ('TEST-RX', 1, TRUE, TRUE, FALSE, 'test data only', '2026-01-01')", [];
+தளம்_வினா "INSERT INTO product (tenant_id, company_id, sku, name, category_id, hsn) VALUES (1, 1, 'RP-1', 'Expiry tablet', $1, 'TEST-HSN') RETURNING product_id", [வகை[0].category_id], ப1;
+தளம்_வினா "INSERT INTO product (tenant_id, company_id, sku, name, category_id, hsn) VALUES (1, 1, 'RP-2', 'Scheduled tablet', $1, 'TEST-HSN') RETURNING product_id", [வகை[0].category_id], ப2;
+தளம்_வினா "INSERT INTO product (tenant_id, company_id, sku, name, category_id, hsn) VALUES (1, 1, 'RP-3', 'Selling tablet', $1, 'TEST-HSN') RETURNING product_id", [வகை[0].category_id], ப3;
+தளம்_செய் "INSERT INTO drug (product_id, composition, strength, dosage_form, schedule_code) VALUES ($1, 'test', '1', 'tablet', 'TEST-RX')", [ப2[0].product_id];
+தளம்_வினா "INSERT INTO partner (tenant_id, company_id, name, kind, state_code, drug_licence_no, drug_licence_to) VALUES (1, 1, 'Licensed vendor', 'vendor', '33', 'TEST-LIC', '2030-12-31') RETURNING partner_id", [], வி;
+பொ1 = ப1[0].product_id; பொ2 = ப2[0].product_id; பொ3 = ப3[0].product_id; விற்பனையாளர் = வி[0].partner_id;
+
+செயல் வாங்கு(பயனர்_, விற்_, குறிப்பு_, பொருள்_, லாட்_, காலாவதி_, அளவு_) {
+    விடை_ = கொ_செய்(பயனர்_, { vendor_id: விற்_, vendor_ref: குறிப்பு_, billed_on: இன்று(), lines: [{ product_id: பொருள்_, lot_no: லாட்_, expiry_on: காலாவதி_, quantity: அளவு_, rate: 3000, mrp: 5000 }] });
+    திரும்பு விடை_;
+}
+நாள்20 = நாள்_கூட்டு(இன்று_நாள், 20);
+நாள்75 = நாள்_கூட்டு(இன்று_நாள், 75);
+நாள்200 = நாள்_கூட்டு(இன்று_நாள், 200);
+நேற்று = நாள்_கூட்டு(இன்று_நாள், -1);
+ஓட்டம் = சமம்(ஓட்டம், வாங்கு(பயனர், விற்பனையாளர், "R-20", பொ1, "N20", நாள்20, 100).நிலைக்_குறி, 200, "stock expiring in 20 days is bought");
+ஓட்டம் = சமம்(ஓட்டம், வாங்கு(பயனர், விற்பனையாளர், "R-75", பொ1, "N75", நாள்75, 50).நிலைக்_குறி, 200, "stock expiring in 75 days is bought");
+ஓட்டம் = சமம்(ஓட்டம், வாங்கு(பயனர், விற்பனையாளர், "R-200", பொ1, "N200", நாள்200, 40).நிலைக்_குறி, 200, "stock expiring in 200 days is bought");
+ஓட்டம் = சமம்(ஓட்டம், வாங்கு(பயனர், விற்பனையாளர், "R-S", பொ3, "S1", "2030-06-30", 100).நிலைக்_குறி, 200, "stock to sell is bought");
+ஓட்டம் = சமம்(ஓட்டம், வாங்கு(பயனர், விற்பனையாளர், "R-X", பொ2, "X1", "2030-06-30", 20).நிலைக்_குறி, 200, "scheduled stock is bought from a licensed vendor");
+// __stock that has ALREADY expired cannot be received, so it is put there directly; it has no ledger entry yet (made later, on purpose)__
+தளம்_வினா "INSERT INTO batch (tenant_id, company_id, product_id, lot_no, expiry_on, mrp, purchase_rate, received_on) VALUES (1, 1, $1, 'EXP', $2::text::date, 5000, 3000, '2026-01-01') RETURNING batch_id", [பொ1, நேற்று], காலா;
+தளம்_செய் "INSERT INTO stock_move (tenant_id, company_id, warehouse_id, batch_id, product_id, kind, quantity, value, moved_on) VALUES (1, 1, $1, $2, $3, 'receipt', 10, 30000, '2026-01-01')", [கிடங்கு[0].warehouse_id, காலா[0].batch_id, பொ1];
+// __an emptied batch that would expire soon: stock moved in and all of it out. It must not be listed.__
+தளம்_வினா "INSERT INTO batch (tenant_id, company_id, product_id, lot_no, expiry_on, mrp, purchase_rate, received_on) VALUES (1, 1, $1, 'EMPTY', $2::text::date, 5000, 3000, '2026-01-01') RETURNING batch_id", [பொ1, நாள்_கூட்டு(இன்று_நாள், 5)], வெ;
+தளம்_செய் "INSERT INTO stock_move (tenant_id, company_id, warehouse_id, batch_id, product_id, kind, quantity, value, moved_on) VALUES (1, 1, $1, $2, $3, 'receipt', 7, 21000, '2026-01-01'), (1, 1, $1, $2, $3, 'sale', -7, -21000, '2026-01-02')", [கிடங்கு[0].warehouse_id, வெ[0].batch_id, பொ1];
+
+// __--- expiring stock ------------------------------------------------------------------------------------------------------------__
+ஒ90 = அ_காலாவதி(பயனர், { days: "90" });
+ஓட்டம் = சமம்(ஓட்டம், ஒ90.நிலைக்_குறி, 200, "the expiring report answers");
+உ90 = ஒ90.விடை_உடல்;
+ஓட்டம் = சமம்(ஓட்டம், நீளம்(உ90.rows), 3, "within 90 days: the expired batch, the 20-day and the 75-day (not the 200-day, not the empty one)");
+ஓட்டம் = சமம்(ஓட்டம், உ90.rows[0].lot_no, "EXP", "soonest first: what has expired leads");
+ஓட்டம் = சமம்(ஓட்டம், உ90.rows[1].lot_no, "N20", "then 20 days");
+ஓட்டம் = சமம்(ஓட்டம், உ90.rows[2].lot_no, "N75", "then 75 days");
+ஓட்டம் = சமம்(ஓட்டம், உ90.rows[0].band, "expired", "the expired batch is in the band expired");
+ஓட்டம் = சமம்(ஓட்டம், உ90.rows[1].band, "30", "20 days left is in the 30-day band");
+ஓட்டம் = சமம்(ஓட்டம், உ90.rows[2].band, "90", "75 days left is in the 90-day band");
+ஓட்டம் = சமம்(ஓட்டம், உ90.rows[0].days_left, -1, "expired yesterday: -1 days left");
+ஓட்டம் = சமம்(ஓட்டம், உ90.rows[1].days_left, 20, "20 days left");
+ஓட்டம் = சமம்(ஓட்டம், உ90.rows[1].on_hand, 100, "units on hand");
+ஓட்டம் = சமம்(ஓட்டம், உ90.rows[1].value, 300000, "and their value");
+ஓட்டம் = சமம்(ஓட்டம், உ90.rows[1].product, "Expiry tablet", "with the product's name");
+ஓட்டம் = சமம்(ஓட்டம், உ90.total_on_hand, 160, "the units at risk add up: 10 + 100 + 50");
+ஓட்டம் = சமம்(ஓட்டம், உ90.total_value, 30000 + 300000 + 150000, "and so does their value");
+ஓட்டம் = சமம்(ஓட்டம், உ90.truncated, பொய், "not truncated");
+ஓட்டம் = சமம்(ஓட்டம், உ90.days, 90, "the window is echoed");
+ஓட்டம் = சமம்(ஓட்டம், நீளம்(அ_காலாவதி(பயனர், { days: "30" }).விடை_உடல்.rows), 2, "within 30 days: the expired and the 20-day");
+ஓட்டம் = சமம்(ஓட்டம், அ_காலாவதி(பயனர், { days: "30" }).விடை_உடல்.rows[1].band, "30", "a 30-day window has a 30 band");
+ஓட்டம் = சமம்(ஓட்டம், நீளம்(அ_காலாவதி(பயனர், { days: "0" }).விடை_உடல்.rows), 1, "a 0-day window is only what has expired");
+ஓட்டம் = சமம்(ஓட்டம், நீளம்(அ_காலாவதி(பயனர், { days: "365" }).விடை_உடல்.rows), 4, "a year takes in the 200-day batch too");
+ஓட்டம் = சமம்(ஓட்டம், நீளம்(அ_காலாவதி(பயனர், {}).விடை_உடல்.rows), 3, "no days given: the default is 90");
+ஓட்டம் = சமம்(ஓட்டம், அ_காலாவதி(பயனர், { days: "abc" }).நிலைக்_குறி, 400, "days that is not a number");
+ஓட்டம் = சமம்(ஓட்டம், அ_காலாவதி(பயனர், { days: "-1" }).நிலைக்_குறி, 400, "a negative window");
+ஓட்டம் = சமம்(ஓட்டம், அ_காலாவதி(பயனர், { days: "731" }).நிலைக்_குறி, 400, "a window over two years");
+ஓட்டம் = சமம்(ஓட்டம், அ_காலாவதி(பயனர், { days: "" }).நிலைக்_குறி, 400, "an empty days");
+ஓட்டம் = சமம்(ஓட்டம், அ_காலாவதி(பயனர், { days: "9; DROP TABLE batch" }).நிலைக்_குறி, 400, "SQL in days is just not a number");
+
+// __--- sales: three of them, so the statements have something to add up -------------------------------------------------------__
+விற்1 = விற்_செய்(பயனர், { lines: [{ product_id: பொ3, quantity: 40 }], payment: "cash" });
+ஓட்டம் = சமம்(ஓட்டம், விற்1.நிலைக்_குறி, 200, "a sale of 40");
+நல்ல_சீட்டு_பதிவு = { doctor_name: "Dr Test", doctor_reg_no: "TEST-REG", patient_name: "Test Patient", issued_on: இன்று_நாள், product_ids: [பொ2] };
+விற்2 = விற்_செய்(பயனர், { lines: [{ product_id: பொ2, quantity: 1 }], prescription: நல்ல_சீட்டு_பதிவு, payment: "upi" });
+விற்3 = விற்_செய்(பயனர், { lines: [{ product_id: பொ2, quantity: 2 }], prescription: நல்ல_சீட்டு_பதிவு, payment: "cash" });
+ஓட்டம் = சமம்(ஓட்டம், விற்2.நிலைக்_குறி + விற்3.நிலைக்_குறி, 400, "two scheduled sales with a prescription");
+உ1 = விற்1.விடை_உடல்; உ2 = விற்2.விடை_உடல்; உ3 = விற்3.விடை_உடல்;
+
+// __--- stock valuation: stock against the ledger -------------------------------------------------------------------------------__
+மதிப்பீடு = அ_சரக்கு_மதிப்பு(பயனர், {});
+ஓட்டம் = சமம்(ஓட்டம், மதிப்பீடு.நிலைக்_குறி, 200, "the valuation answers");
+ம = மதிப்பீடு.விடை_உடல்;
+ஓட்டம் = சமம்(ஓட்டம், ம.total_on_hand, 277, "200 + 60 + 17 units on hand (the empty batch counts for nothing)");
+ஓட்டம் = சமம்(ஓட்டம், ம.total_value, 831000, "valued at their cost");
+ஓட்டம் = சமம்(ஓட்டம், நீளம்(ம.rows), 3, "three products hold stock");
+ஓட்டம் = சமம்(ஓட்டம், ம.rows[0].sku, "RP-1", "listed by SKU");
+ஓட்டம் = சமம்(ஓட்டம், ம.rows[0].on_hand, 200, "the expiry product holds 200");
+ஓட்டம் = சமம்(ஓட்டம், ம.rows[0].value, 30000 + 300000 + 150000 + 120000, "worth the sum of its batches");
+ஓட்டம் = சமம்(ஓட்டம், ம.ledger_balance, 801000, "the stock account holds 30000 less: the expired batch was put in without a ledger entry");
+ஓட்டம் = சமம்(ஓட்டம், ம.difference, 30000, "and the report says so, with its size");
+ஓட்டம் = சமம்(ஓட்டம், ம.reconciles, பொய், "reconciles is false: a difference is reported, never hidden");
+தளம்_வினா "INSERT INTO journal (tenant_id, company_id, doc_no, posted_on, narration) VALUES (1, 1, 'T-EXP', $1::text::date, 'the missing entry') RETURNING journal_id", [இன்று_நாள்], ஜே;
+தளம்_செய் "INSERT INTO journal_line (journal_id, tenant_id, company_id, account_id, debit, credit) SELECT $1, 1, 1, account_id, 30000, 0 FROM account WHERE tenant_id = 1 AND company_id = 1 AND code = '1200'", [ஜே[0].journal_id];
+தளம்_செய் "INSERT INTO journal_line (journal_id, tenant_id, company_id, account_id, debit, credit) SELECT $1, 1, 1, account_id, 0, 30000 FROM account WHERE tenant_id = 1 AND company_id = 1 AND code = '2000'", [ஜே[0].journal_id];
+ம2 = அ_சரக்கு_மதிப்பு(பயனர், {}).விடை_உடல்;
+ஓட்டம் = உறுதிசெய்(ஓட்டம், ம2.reconciles, "with the entry made, stock and ledger agree");
+ஓட்டம் = சமம்(ஓட்டம், ம2.difference, 0, "to the paisa");
+
+// __--- the statements -----------------------------------------------------------------------------------------------------------__
+இ = அ_இருப்பாய்வு(பயனர், { as_of: இன்று_நாள் });
+ஓட்டம் = சமம்(ஓட்டம், இ.நிலைக்_குறி, 200, "the trial balance answers");
+ஓட்டம் = உறுதிசெய்(ஓட்டம், இ.விடை_உடல்.balanced, "it balances");
+ஓட்டம் = சமம்(ஓட்டம், இ.விடை_உடல்.total_debit, இ.விடை_உடல்.total_credit, "debits equal credits");
+ஓட்டம் = உறுதிசெய்(ஓட்டம், இ.விடை_உடல்.total_debit > 0, "and they are not both zero");
+ஓட்டம் = சமம்(ஓட்டம், இ.விடை_உடல்.as_of, இன்று_நாள், "as of the date asked");
+இ_நேற்று = அ_இருப்பாய்வு(பயனர், { as_of: நேற்று });
+ஓட்டம் = சமம்(ஓட்டம், நீளம்(இ_நேற்று.விடை_உடல்.rows), 0, "as of yesterday nothing had been posted");
+ஓட்டம் = உறுதிசெய்(ஓட்டம், இ_நேற்று.விடை_உடல்.balanced, "an empty trial balance still balances");
+ஓட்டம் = சமம்(ஓட்டம், அ_இருப்பாய்வு(பயனர், {}).விடை_உடல்.as_of, இன்று_நாள், "no as_of given: today");
+ஓட்டம் = சமம்(ஓட்டம், அ_இருப்பாய்வு(பயனர், { as_of: "2026-02-30" }).நிலைக்_குறி, 400, "a date that does not exist");
+ஓட்டம் = சமம்(ஓட்டம், அ_இருப்பாய்வு(பயனர், { as_of: "yesterday" }).நிலைக்_குறி, 400, "text instead of a date");
+
+வருவாய்_மொத்தம் = (உ1.payable - உ1.tax) + (உ2.payable - உ2.tax) + (உ3.payable - உ3.tax) + உ1.round_off + உ2.round_off + உ3.round_off;
+செலவு_மொத்தம் = உ1.cost + உ2.cost + உ3.cost;
+வரு = அ_வருமானம்(பயனர், { from: இன்று_நாள், to: இன்று_நாள் });
+ஓட்டம் = சமம்(ஓட்டம், வரு.நிலைக்_குறி, 200, "the income statement answers");
+ஓட்டம் = சமம்(ஓட்டம், வரு.விடை_உடல்.total_revenue, வருவாய்_மொத்தம், "revenue is the three sales' base (payable less tax)");
+ஓட்டம் = சமம்(ஓட்டம், வரு.விடை_உடல்.total_expense, செலவு_மொத்தம், "expense is the cost of the goods sold");
+ஓட்டம் = சமம்(ஓட்டம், வரு.விடை_உடல்.net_profit, வருவாய்_மொத்தம் - செலவு_மொத்தம், "profit is the difference");
+ஓட்டம் = சமம்(ஓட்டம், தொகை_காண்(வரு.விடை_உடல்.revenue, "Sales"), வருவாய்_மொத்தம் - உ1.round_off - உ2.round_off - உ3.round_off, "the Sales line");
+ஓட்டம் = சமம்(ஓட்டம், தொகை_காண்(வரு.விடை_உடல்.expenses, "Cost of sales"), செலவு_மொத்தம், "the Cost of sales line");
+வரு_நேற்று = அ_வருமானம்(பயனர், { from: நேற்று, to: நேற்று });
+ஓட்டம் = சமம்(ஓட்டம், வரு_நேற்று.விடை_உடல்.total_revenue, 0, "the day before there was no revenue");
+ஓட்டம் = சமம்(ஓட்டம், அ_வருமானம்(பயனர், { to: இன்று_நாள் }).நிலைக்_குறி, 400, "a period needs a from");
+ஓட்டம் = சமம்(ஓட்டம், அ_வருமானம்(பயனர், { from: இன்று_நாள் }).நிலைக்_குறி, 400, "and a to");
+ஓட்டம் = சமம்(ஓட்டம், அ_வருமானம்(பயனர், { from: இன்று_நாள், to: நேற்று }).நிலைக்_குறி, 400, "from after to is refused");
+ஓட்டம் = சமம்(ஓட்டம், அ_வருமானம்(பயனர், { from: "2026-13-01", to: இன்று_நாள் }).நிலைக்_குறி, 400, "a bad from date");
+
+இரு = அ_இருப்புநிலை(பயனர், { as_of: இன்று_நாள் });
+ஓட்டம் = சமம்(ஓட்டம், இரு.நிலைக்_குறி, 200, "the balance sheet answers");
+ஓட்டம் = உறுதிசெய்(ஓட்டம், இரு.விடை_உடல்.balanced, "assets equal liabilities plus equity");
+ஓட்டம் = சமம்(ஓட்டம், இரு.விடை_உடல்.total_assets, இரு.விடை_உடல்.total_liabilities + இரு.விடை_உடல்.total_equity, "stated as figures, not only as a flag");
+ஓட்டம் = சமம்(ஓட்டம், இரு.விடை_உடல்.retained_earnings, வருவாய்_மொத்தம் - செலவு_மொத்தம், "retained earnings are the profit to date");
+ஓட்டம் = சமம்(ஓட்டம், தொகை_காண்(இரு.விடை_உடல்.assets, "Stock"), 831000, "the Stock asset is the valuation (the report and the ledger agree)");
+இரு_நேற்று = அ_இருப்புநிலை(பயனர், { as_of: நேற்று });
+ஓட்டம் = சமம்(ஓட்டம், இரு_நேற்று.விடை_உடல்.total_assets, 0, "as of yesterday: nothing");
+ஓட்டம் = சமம்(ஓட்டம், அ_இருப்புநிலை(பயனர், { as_of: "x" }).நிலைக்_குறி, 400, "a bad date");
+
+// __--- the schedule register -----------------------------------------------------------------------------------------------------__
+பதிவேடு_பட்டி = அ_பதிவேடு(பயனர், { from: இன்று_நாள், to: இன்று_நாள் });
+ஓட்டம் = சமம்(ஓட்டம், பதிவேடு_பட்டி.நிலைக்_குறி, 200, "the register answers");
+ஓட்டம் = சமம்(ஓட்டம், பதிவேடு_பட்டி.விடை_உடல்.total, 2, "two scheduled sales were registered");
+ஓட்டம் = சமம்(ஓட்டம், நீளம்(பதிவேடு_பட்டி.விடை_உடல்.rows), 2, "two rows");
+ஓட்டம் = சமம்(ஓட்டம், பதிவேடு_பட்டி.விடை_உடல்.rows[0].doctor_name, "Dr Test", "with the doctor");
+ஓட்டம் = சமம்(ஓட்டம், பதிவேடு_பட்டி.விடை_உடல்.rows[0].patient_name, "Test Patient", "and the patient");
+ஓட்டம் = சமம்(ஓட்டம், பதிவேடு_பட்டி.விடை_உடல்.rows[0].sku, "RP-2", "and the product");
+ஓட்டம் = சமம்(ஓட்டம், பதிவேடு_பட்டி.விடை_உடல்.rows[0].lot_no, "X1", "and the lot");
+ஓட்டம் = சமம்(ஓட்டம், பதிவேடு_பட்டி.விடை_உடல்.rows[0].quantity, 1, "oldest first: the sale of one");
+ஓட்டம் = சமம்(ஓட்டம், பதிவேடு_பட்டி.விடை_உடல்.rows[1].quantity, 2, "then the sale of two");
+ஓட்டம் = சமம்(ஓட்டம், பதிவேடு_பட்டி.விடை_உடல்.rows[0].invoice_no, உ2.document_no, "each row names its invoice");
+ஓட்டம் = சமம்(ஓட்டம், பதிவேடு_பட்டி.விடை_உடல்.truncated, பொய், "not truncated");
+பதிவேடு_ஒன்று = அ_பதிவேடு(பயனர், { from: இன்று_நாள், to: இன்று_நாள், limit: "1" });
+ஓட்டம் = சமம்(ஓட்டம், நீளம்(பதிவேடு_ஒன்று.விடை_உடல்.rows), 1, "limit 1 returns one row");
+ஓட்டம் = சமம்(ஓட்டம், பதிவேடு_ஒன்று.விடை_உடல்.total, 2, "but says there are two");
+ஓட்டம் = உறுதிசெய்(ஓட்டம், பதிவேடு_ஒன்று.விடை_உடல்.truncated, "and that it cut the list");
+ஓட்டம் = சமம்(ஓட்டம், அ_பதிவேடு(பயனர், { from: நேற்று, to: நேற்று }).விடை_உடல்.total, 0, "yesterday: none");
+ஓட்டம் = சமம்(ஓட்டம், அ_பதிவேடு(பயனர், { from: இன்று_நாள், to: இன்று_நாள், limit: "0" }).நிலைக்_குறி, 400, "limit 0");
+ஓட்டம் = சமம்(ஓட்டம், அ_பதிவேடு(பயனர், { from: இன்று_நாள், to: இன்று_நாள், limit: "501" }).நிலைக்_குறி, 400, "limit over 500");
+ஓட்டம் = சமம்(ஓட்டம், அ_பதிவேடு(பயனர், { from: இன்று_நாள் }).நிலைக்_குறி, 400, "a period needs both dates");
+
+// __--- reading changed nothing -------------------------------------------------------------------------------------------------__
+ஓட்டம் = சமம்(ஓட்டம், எண்ணு("SELECT count(*) AS n FROM sales_invoice", []), 3, "the reports wrote no invoice (only the three sales above exist)");
+
+kaLam_திரும்பு();
+ஓட்டம் = சமம்(ஓட்டம், எண்ணு("SELECT count(*) AS n FROM batch WHERE lot_no IN ('N20', 'EXP')", []), 0, "after ROLLBACK nothing of this test was kept");
+
+சோதனை_முடிவு(ஓட்டம்);

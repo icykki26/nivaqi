@@ -3,7 +3,8 @@
 // __vaNikam/vaNikam_cEvY.qmz — routes: sales, purchases and returns. Only the route blocks live here (a test cannot import them under --vm).__
 // விற்பனை, கொள்முதல், திருப்ப வழிகள்
 //
-// __POST /api/v1/sales/invoices, /api/v1/purchases/bills, /api/v1/sales/returns, /api/v1/purchases/returns.__
+// __POST /api/v1/sales/invoices, /api/v1/purchases/bills, /api/v1/sales/returns, /api/v1/purchases/returns, and six read-only GETs:__
+// __/api/v1/stock/expiring and /api/v1/reports/{stock-valuation, trial-balance, income-statement, balance-sheet, schedule-register}.__
 // __A route may only open the connection, call வழி_கையாள் and send the reply. The work is in vaNikam_vaZi.qmz and the modules it calls__
 // __(viRpanY, koLmutal, tiruppam), each tested against PostgreSQL by a suite in karuvi/.__
 // __Exercised over real HTTP by hand (etamil --server, curl) against a throwaway database; there is no automated HTTP test yet.__
@@ -36,5 +37,42 @@
 வழி பதி, "/api/v1/purchases/returns" {
     கள = kaLam_இணை();
     விடை = வழி_கையாள்(புலம்_அல்லது(headers, "authorization", ""), request_body, "purchase_return");
+    பதில் விடை.நிலைக்_குறி, ஜேசான்_ஆக்கு(விடை.விடை_உடல்);
+}
+
+// __read-only reports: the same three lines each (open the connection, call வழி_படி, send the reply)__
+வழி பெறு, "/api/v1/stock/expiring" {
+    கள் = kaLam_இணை();
+    விடை = வழி_படி(புலம்_அல்லது(headers, "authorization", ""), query_params, "expiring");
+    பதில் விடை.நிலைக்_குறி, ஜேசான்_ஆக்கு(விடை.விடை_உடல்);
+}
+
+வழி பெறு, "/api/v1/reports/stock-valuation" {
+    கள் = kaLam_இணை();
+    விடை = வழி_படி(புலம்_அல்லது(headers, "authorization", ""), query_params, "stock_valuation");
+    பதில் விடை.நிலைக்_குறி, ஜேசான்_ஆக்கு(விடை.விடை_உடல்);
+}
+
+வழி பெறு, "/api/v1/reports/trial-balance" {
+    கள் = kaLam_இணை();
+    விடை = வழி_படி(புலம்_அல்லது(headers, "authorization", ""), query_params, "trial_balance");
+    பதில் விடை.நிலைக்_குறி, ஜேசான்_ஆக்கு(விடை.விடை_உடல்);
+}
+
+வழி பெறு, "/api/v1/reports/income-statement" {
+    கள் = kaLam_இணை();
+    விடை = வழி_படி(புலம்_அல்லது(headers, "authorization", ""), query_params, "income_statement");
+    பதில் விடை.நிலைக்_குறி, ஜேசான்_ஆக்கு(விடை.விடை_உடல்);
+}
+
+வழி பெறு, "/api/v1/reports/balance-sheet" {
+    கள் = kaLam_இணை();
+    விடை = வழி_படி(புலம்_அல்லது(headers, "authorization", ""), query_params, "balance_sheet");
+    பதில் விடை.நிலைக்_குறி, ஜேசான்_ஆக்கு(விடை.விடை_உடல்);
+}
+
+வழி பெறு, "/api/v1/reports/schedule-register" {
+    கள் = kaLam_இணை();
+    விடை = வழி_படி(புலம்_அல்லது(headers, "authorization", ""), query_params, "schedule_register");
     பதில் விடை.நிலைக்_குறி, ஜேசான்_ஆக்கு(விடை.விடை_உடல்);
 }
