@@ -3,7 +3,10 @@
 #
 # Every document outside urY/ has its Tamil twin (decision 0017). The check is an
 # eTamil program, so it runs on a pinned eTamil release, verified against the
-# checksum published beside it.
+# checksum published beside it. The nUlakam libraries it imports are the ezuqqu-named
+# ones (decision 0021), which no release carries yet, so they are checked out from
+# eTamil_lang at ETAMIL_LIBS_REF: change that to main once the library pull request
+# (Maruff/eTamil_lang#96) is merged, and later to a release tag.
 
 name: docs-twin
 
@@ -16,13 +19,21 @@ permissions:
   contents: read
 
 env:
-  ETAMIL_VERSION: v1.4.2
+  ETAMIL_VERSION: v2.0.1
+  ETAMIL_LIBS_REF: feat/nivaqi-libs
 
 jobs:
   twin:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Check out the nUlakam libraries
+        uses: actions/checkout@v4
+        with:
+          repository: Maruff/eTamil_lang
+          ref: ${{ env.ETAMIL_LIBS_REF }}
+          path: etamil-libs
 
       - name: Install eTamil ${{ env.ETAMIL_VERSION }}
         run: |
@@ -31,7 +42,7 @@ jobs:
           curl -fsSLO "${base}/etamil-linux-x64.tar.gz.sha256"
           sha256sum -c etamil-linux-x64.tar.gz.sha256
           tar -xzf etamil-linux-x64.tar.gz
-          echo "ETAMIL_PATH=${PWD}/etamil-linux-x64" >> "${GITHUB_ENV}"
+          echo "ETAMIL_PATH=${PWD}/etamil-libs" >> "${GITHUB_ENV}"
           echo "${PWD}/etamil-linux-x64" >> "${GITHUB_PATH}"
 
       - name: Test the check
