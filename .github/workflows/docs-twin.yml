@@ -3,7 +3,10 @@
 #
 # Every document outside urY/ has its Tamil twin (decision 0017). The check is an
 # eTamil program, so it runs on a pinned eTamil release, verified against the
-# checksum published beside it.
+# checksum published beside it. The nUlakam libraries it imports are the ezuqqu-named
+# ones (decision 0021), which no release carries yet, so they are checked out from
+# eTamil_lang at ETAMIL_LIBS_REF: change that to main once the library pull request
+# (Maruff/eTamil_lang#96) is merged, and later to a release tag.
 
 name: docs-twin
 
@@ -16,7 +19,8 @@ permissions:
   contents: read
 
 env:
-  ETAMIL_VERSION: v1.4.2
+  ETAMIL_VERSION: v2.0.1
+  ETAMIL_LIBS_REF: feat/nivaqi-libs
 
 jobs:
   twin:
@@ -24,15 +28,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Outside the workspace, so the twin check does not read the library's own documents.
+      - name: Fetch the nUlakam libraries
+        run: git clone --quiet --depth 1 --branch "${ETAMIL_LIBS_REF}" https://github.com/Maruff/eTamil_lang "${RUNNER_TEMP}/etamil-libs"
+
+      # The release is unpacked outside the workspace for the same reason.
       - name: Install eTamil ${{ env.ETAMIL_VERSION }}
         run: |
           base="https://github.com/Maruff/eTamil_lang/releases/download/${ETAMIL_VERSION}"
+          cd "${RUNNER_TEMP}"
           curl -fsSLO "${base}/etamil-linux-x64.tar.gz"
           curl -fsSLO "${base}/etamil-linux-x64.tar.gz.sha256"
           sha256sum -c etamil-linux-x64.tar.gz.sha256
           tar -xzf etamil-linux-x64.tar.gz
-          echo "ETAMIL_PATH=${PWD}/etamil-linux-x64" >> "${GITHUB_ENV}"
-          echo "${PWD}/etamil-linux-x64" >> "${GITHUB_PATH}"
+          echo "ETAMIL_PATH=${RUNNER_TEMP}/etamil-libs" >> "${GITHUB_ENV}"
+          echo "${RUNNER_TEMP}/etamil-linux-x64" >> "${GITHUB_PATH}"
 
       - name: Test the check
         run: etamil --vm karuvi/qamiz_iNY_cOqaZY.qmz

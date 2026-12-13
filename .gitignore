@@ -24,3 +24,10 @@ viLYvu/
 .idea/
 .DS_Store
 Thumbs.db
+
+# front end build output and packages
+mukappu/node_modules/
+mukappu/.next/
+mukappu/out/
+mukappu/next-env.d.ts
+mukappu/*.tsbuildinfo

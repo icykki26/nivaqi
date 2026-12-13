@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Isha Maruff and Esan Maruff
+// __kaNakku/kaNakku_kaLam.qmz — persistence: write a ledger transaction built by nUlakam into journal and journal_line__
+// பேரேட்டுப் பதிவை எழுதுதல்
+//
+// __No rule here. nUlakam built and balanced the transaction (kaNakkiyal/pErEtu); this maps it to rows. The database then__
+// __enforces balance, immutability and closed periods independently (itam/0002), so a bug in either layer cannot post a__
+// __bad entry. Call it inside kaLam_parivarqqaZY_qotawku ... kaLam_muti.__
+
+// __kaNakku_paqi(குத்தகை, நிறுவனம், பயனர், பரிவர்த்தனை, ஆதார_வகை, ஆதார_குறி)__
+// __writes one journal and its lines; account codes are resolved to ids in the same statement, and an unknown code__
+// __inserts nothing for that line, which the balance trigger then refuses. Returns சரி(journal_id) or தவறு.__
+செயல் kaNakku_paqi(kuqqakY, niRuvaZam, payaZar, parivarqqaZY, AqAra_vakY, AqAra_kuRi) {
+    தளம்_வினா "INSERT INTO \"nAtkuRippu\" (\"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"AvaNa_eN\", \"paqivAZa_nAL\", \"vivaram\", \"mUlam_vakYmY\", \"mUlam_kuRi\", \"uruvAkkiyavar\") VALUES ($1, $2, $3, $4::text::date, $5, $6, $7, $8) RETURNING \"nAtkuRippu_kuRi\"",
+              [kuqqakY, niRuvaZam, parivarqqaZY.parivarqqaZY_eN, parivarqqaZY.nAL, parivarqqaZY.vivaram, AqAra_vakY, AqAra_kuRi, payaZar], ja;
+    (நீளம்(ja) == 0) எனில் { திரும்பு தவறு("பதிவு எழுதப்படவில்லை  (the journal was not written)"); }
+    ஒவ்வொரு oru_varicY இல் parivarqqaZY.varicYkaL {
+        தளம்_செய் "INSERT INTO \"nAtkuRippu_varicY\" (\"nAtkuRippu_kuRi\", \"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"kaNakku_kuRi\", \"paRRu\", \"varavu\") SELECT $1, $2, $3, \"kaNakku_kuRi\", $5, $6 FROM \"kaNakku\" WHERE \"kuqqakY_kuRi\" = $2 AND \"niRuvaZam_kuRi\" = $3 AND \"kuRiccol\" = $4",
+                  [ja[0].nAtkuRippu_kuRi, kuqqakY, niRuvaZam, oru_varicY.kaNakku_kuRi, oru_varicY.paRRu_qokY, oru_varicY.varavu_qokY];
+    }
+    திரும்பு சரி(ja[0].nAtkuRippu_kuRi);
+}

@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Isha Maruff and Esan Maruff
+// __மருந்தகம் — what only a pharmacy has: substitutes for a drug, the drug schedules, and the prescriptions behind scheduled sales__
+//
+// __Read-only. The substitute ranking and the "schedule differs" warning are nUlakam's (marunqakam); SQL only finds the candidates.__
+
+இறக்கு "vaNikam_kaNakkiyal.qmz";
+
+// __mARRu_pattiyal(பயனர், வினா) — GET /api/v1/pharmacy/substitutes?product_id= : drugs with the same composition, strength and form, cheapest first__
+செயல் mARRu_pattiyal(payaZar, viZA) {
+    pa_ = a_muzu_eN(viZA, "paNtam_kuRi", -1, -1, 999999999);
+    (தவறா(pa_)) எனில் { திரும்பு தவறு_மதிப்பு(pa_); }
+    (மதிப்பு(pa_) == -1) எனில் { திரும்பு vitY_pizY(400, "product_id வேண்டும்  (product_id is required)"); }
+    iZRu_ = iZRYya_nAL_peRu(payaZar);
+    தளம்_வினா "SELECT d.\"kalavY\", d.\"vIriyam\", d.\"marunqaLavu_pativam\", COALESCE(d.\"attavaNY_kuRiccol\", '') AS \"attavaNY_kuRiccol\" FROM \"marunqu\" d JOIN \"paNtam\" p ON p.\"paNtam_kuRi\" = d.\"paNtam_kuRi\" WHERE d.\"paNtam_kuRi\" = $1 AND p.\"kuqqakY_kuRi\" = $2 AND p.\"niRuvaZam_kuRi\" = $3", [மதிப்பு(pa_), payaZar["kuqqakY_kuRi"], payaZar["niRuvaZam_kuRi"]], mU_;
+    (நீளம்(mU_) == 0) எனில் { திரும்பு vitY_pizY(404, "இது ஒரு மருந்து அல்ல அல்லது இல்லை  (not a drug, or no such product)"); }
+    தளம்_வினா "SELECT p.\"paNtam_kuRi\" AS \"kuRi\", p.\"peyar\" AS \"peyar_\", d.\"kalavY\" AS \"kalavY\", d.\"vIriyam\" AS \"vIriyam\", d.\"marunqaLavu_pativam\" AS \"vativa\", COALESCE(d.\"attavaNY_kuRiccol\", '') AS \"attavaNY\", COALESCE((SELECT b.\"emArpi\" FROM \"qokuqi\" b JOIN \"carakkiruppu_nilY\" \"qEtal\" ON \"qEtal\".\"qokuqi_kuRi\" = b.\"qokuqi_kuRi\" WHERE b.\"paNtam_kuRi\" = p.\"paNtam_kuRi\" AND \"qEtal\".\"kYyiruppu\" > 0 AND b.\"kAlAvaqi_nAL\" >= $5::text::date ORDER BY b.\"kAlAvaqi_nAL\", b.\"lAt_eN\" LIMIT 1), 0) AS \"vilY\", COALESCE((SELECT SUM(\"qEtal\".\"kYyiruppu\") FROM \"carakkiruppu_nilY\" \"qEtal\" WHERE \"qEtal\".\"paNtam_kuRi\" = p.\"paNtam_kuRi\"), 0)::bigint AS \"iruppu\" FROM \"paNtam\" p JOIN \"marunqu\" d ON d.\"paNtam_kuRi\" = p.\"paNtam_kuRi\" WHERE p.\"kuqqakY_kuRi\" = $1 AND p.\"niRuvaZam_kuRi\" = $2 AND NOT p.\"kAppakamAZaqu\" AND p.\"paNtam_kuRi\" <> $3 AND d.\"kalavY\" = $4 LIMIT 100",
+              [payaZar["kuqqakY_kuRi"], payaZar["niRuvaZam_kuRi"], மதிப்பு(pa_), mU_[0].kalavY, iZRu_], va_;
+    pattiyal = marunqakam_mARRu_marunqukaL(va_, mU_[0].kalavY, mU_[0].vIriyam, mU_[0].marunqaLavu_pativam);
+    varicYkaL = [];
+    ஒவ்வொரு oru_marunqu இல் pattiyal {
+        varicYkaL = இணை(varicYkaL, { paNtam_kuRi: oru_marunqu.kuRi, peyar: oru_marunqu.peyar_, emArpi: oru_marunqu.vilY, kYyiruppu: oru_marunqu.iruppu, attavaNY_kuRiccol: oru_marunqu.attavaNY, attavaNY_differs: இல்லை (oru_marunqu.attavaNY == mU_[0].attavaNY_kuRiccol) });
+    }
+    திரும்பு { nilYk_kuRi: 200, vitY_utal: { kalavY: mU_[0].kalavY, vIriyam: mU_[0].vIriyam, marunqaLavu_pativam: mU_[0].marunqaLavu_pativam, nirYkaL: varicYkaL } };
+}
+
+// __attavaNY_pattiyal(பயனர், வினா) — GET /api/v1/pharmacy/schedules : the drug schedules, with whether each was verified and how many products use it__
+// __the rows are the owner's to supply (open question Q2); one that is not verified is shown as such, never as fact.__
+செயல் attavaNY_pattiyal(payaZar, viZA) {
+    தளம்_வினா "SELECT s.\"kuRiccol\", s.\"qEvYppatum_marunquccIttu\", s.\"paqivEtu_qEvY\", s.\"caripArkkappattaqu\", COALESCE(s.\"mUlam\", '') AS \"mUlam\", to_char(s.\"natYmuRY_muqal\", 'YYYY-MM-DD') AS \"natYmuRY_muqal\", (SELECT count(*) FROM \"marunqu\" d JOIN \"paNtam\" p ON p.\"paNtam_kuRi\" = d.\"paNtam_kuRi\" WHERE d.\"attavaNY_kuRiccol\" = s.\"kuRiccol\" AND p.\"kuqqakY_kuRi\" = s.\"kuqqakY_kuRi\" AND NOT p.\"kAppakamAZaqu\") AS \"paNtawkaL\" FROM \"marunqu_attavaNY\" s WHERE s.\"kuqqakY_kuRi\" = $1 ORDER BY s.\"kuRiccol\", s.\"natYmuRY_muqal\"",
+              [payaZar["kuqqakY_kuRi"]], va_;
+    திரும்பு { nilYk_kuRi: 200, vitY_utal: { nirYkaL: va_ } };
+}
+
+// __marunquccIttu_pattiyal(பயனர், வினா) — GET /api/v1/pharmacy/prescriptions?from=&to=&limit=&page=__
+செயல் marunquccIttu_pattiyal(payaZar, viZA) {
+    pa_ = pakka_aLavu_peRu(viZA);
+    (தவறா(pa_)) எனில் { திரும்பு தவறு_மதிப்பு(pa_); }
+    kA_ = kAlam_viruppam(viZA);
+    (தவறா(kA_)) எனில் { திரும்பு தவறு_மதிப்பு(kA_); }
+    தளம்_வினா "SELECT r.\"marunquccIttu_kuRi\", r.\"maruqquvar_peyar\", r.\"maruqquvar_paqiveN\", r.\"nOyALi_peyar\", COALESCE(r.\"nOyALi_mukavari\", '') AS \"nOyALi_mukavari\", to_char(r.\"vazawkiya_nAL\", 'YYYY-MM-DD') AS \"vazawkiya_nAL\", COALESCE((SELECT string_agg(p.\"peyar\", ', ' ORDER BY p.\"peyar\") FROM \"marunquccIttu_porutkURu\" it JOIN \"paNtam\" p ON p.\"paNtam_kuRi\" = it.\"paNtam_kuRi\" WHERE it.\"marunquccIttu_kuRi\" = r.\"marunquccIttu_kuRi\"), '') AS \"uruppatikaL\", COALESCE((SELECT string_agg(i.\"AvaNa_eN\", ', ' ORDER BY i.\"vilYppattiyal_kuRi\") FROM \"viRpaZY_vilYppattiyal\" i WHERE i.\"marunquccIttu_kuRi\" = r.\"marunquccIttu_kuRi\"), '') AS \"vilYppattiyalkaL\" FROM \"marunquccIttu\" r WHERE r.\"kuqqakY_kuRi\" = $1 AND r.\"niRuvaZam_kuRi\" = $2 AND r.\"vazawkiya_nAL\" BETWEEN $3::text::date AND $4::text::date ORDER BY r.\"vazawkiya_nAL\" DESC, r.\"marunquccIttu_kuRi\" DESC LIMIT $5 OFFSET $6",
+              [payaZar["kuqqakY_kuRi"], payaZar["niRuvaZam_kuRi"], மதிப்பு(kA_).muqal, மதிப்பு(kA_).varY, மதிப்பு(pa_).ellY, மதிப்பு(pa_).offset], va_;
+    திரும்பு { nilYk_kuRi: 200, vitY_utal: { nirYkaL: va_, pakkam: மதிப்பு(pa_).pakkam, ellY: மதிப்பு(pa_).ellY } };
+}

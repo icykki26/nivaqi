@@ -76,8 +76,8 @@ never a float.
   gap to fill in `eTamil_lang` under the 0014 policy. Currency exponents are
   static ISO 4217 data, loaded from `payiRci/` with their source.
 - **Rounding rules written down:** half-up once at the end, as `kAcu.qmz`
-  already does for percentages and splits (`விழுக்காடு_காசு`,
-  `சமமாகப்_பிரி`), so a total matches the sum of its lines.
+  already does for percentages and splits (`vizukkAtu_kAcu`,
+  `camamAkap_piri`), so a total matches the sum of its lines.
 - **A column naming convention** that marks money columns. The name is the
   owner's to choose.
 

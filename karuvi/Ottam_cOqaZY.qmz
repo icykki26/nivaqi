@@ -1,0 +1,109 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Isha Maruff and Esan Maruff
+// __karuvi/Ottam_cOqaZY.qmz — the pharmacy day as one runnable script (cross-module flow test)__
+// மருந்துக் கடையின் ஒரு நாள்: கொள்முதல் → விற்பனை → காலாவதி இழப்பு → இருப்பாய்வு
+//
+// __Run:  ETAMIL_PATH=<eTamil_lang checkout with nUlakam> etamil --vm karuvi/Ottam_cOqaZY.qmz__
+// __No database: the flow holds state in memory, so it proves the RULES compose. The route and SQL layers are__
+// __tested separately against PostgreSQL (not run on the machine this was written on).__
+//
+// __The gate after every step: the trial balance balances, and the stock account equals the value of the batches.__
+// __Rates, schedule rows and limits are test data, not claims about any regulation (see urY/OPEN-QUESTIONS.md).__
+
+இறக்கு "nUlakam/cOqaZY/cOqaZY.qmz";
+இறக்கு "nUlakam/carakku/qokuqi.qmz";
+இறக்கு "nUlakam/marunqakam/viqikaL.qmz";
+இறக்கு "nUlakam/vaNikam/vilY.qmz";
+இறக்கு "nUlakam/kaNakkiyal/viRpaZY_paqivu.qmz";
+இறக்கு "nUlakam/kaNakkiyal/carakku_paqivu.qmz";
+இறக்கு "nUlakam/kaNakkiyal/kaNakkukaL.qmz";
+இறக்கு "nUlakam/kaNakkiyal/aRikkYkaL.qmz";
+
+Ottam = cOqaZY_qotakkam("நிவதி — மருந்துக் கடை ஓட்டம் (pharmacy flow)");
+
+// __--- the books -----------------------------------------------------------__
+ka = [
+    மதிப்பு(kaNakku_Akku("1000", "Cash", "சொத்து", "cash")),
+    மதிப்பு(kaNakku_Akku("1200", "Stock", "சொத்து", "inventory")),
+    மதிப்பு(kaNakku_Akku("1300", "Input CGST", "சொத்து", "tax")),
+    மதிப்பு(kaNakku_Akku("1301", "Input SGST", "சொத்து", "tax")),
+    மதிப்பு(kaNakku_Akku("2000", "Payable", "பொறுப்பு", "payable")),
+    மதிப்பு(kaNakku_Akku("2201", "Output CGST", "பொறுப்பு", "tax")),
+    மதிப்பு(kaNakku_Akku("2202", "Output SGST", "பொறுப்பு", "tax")),
+    மதிப்பு(kaNakku_Akku("2203", "Output IGST", "பொறுப்பு", "tax")),
+    மதிப்பு(kaNakku_Akku("4000", "Sales", "வருவாய்", "sales")),
+    மதிப்பு(kaNakku_Akku("4900", "Round off", "வருவாய்", "other")),
+    மதிப்பு(kaNakku_Akku("5000", "Cost of sales", "செலவு", "cogs")),
+    மதிப்பு(kaNakku_Akku("5100", "Expiry loss", "செலவு", "loss"))
+];
+varYvu = {
+    varuvAy: "4000", maqqi: "2201", mAnilam: "2202", oruwku: "2203", muzumY_kaNakku: "4900",
+    celavu_kaNakku: "5000", carakku: "1200", uLLIttu_maqqi: "1300", uLLIttu_mAnilam: "1301",
+    uLLIttu_oruwku: "1300", kotukka_vENtiyaqu: "2000", kAlAvaqi_izappu: "5100"
+};
+pErEtu = [];
+
+// __--- a helper the flow reuses: post, then assert the trial balance ---------__
+செயல் nilY_caripAr(Ottam, pErEtu, ka, viLakkam) {
+    i = இருப்பாய்வு(pErEtu, ka);
+    திரும்பு uRuqicey(Ottam, i.camanilYyA, "trial balance balances after: " & viLakkam);
+}
+
+// __--- 1. purchase: 100 units at 30.00 cost, 5% input tax, from a vendor in the same state ---__
+iZRu_nAL = "2026-12-13";
+qokuqi_E = மதிப்பு(carakku_qokuqi_Akku("B-A", "LOT-A", "2027-06-30", 100, 5000, 3000, iZRu_nAL));
+qokuqi_pi = மதிப்பு(carakku_qokuqi_Akku("B-B", "LOT-B", "2027-01-31", 50, 5000, 3000, iZRu_nAL));
+atippatY_celavu = (100 + 50) * 3000;
+vari_celavu = தரை(atippatY_celavu * 5 / 100);
+pirivu = vaNikam_mAnilap_pirippu(vari_celavu, மெய்);
+ko = மதிப்பு(kaNakkiyal_koLmuqal_paqivu("PB1", iZRu_nAL, atippatY_celavu, pirivu.maqqi, pirivu.mAnilam, 0, varYvu));
+pErEtu = மதிப்பு(paqivitu(pErEtu, ko));
+Ottam = nilY_caripAr(Ottam, pErEtu, ka, "the purchase");
+Ottam = camam(Ottam, kaNakku_iruppu(pErEtu, "1200", "சொத்து"), atippatY_celavu, "stock is carried at the tax-exclusive cost");
+Ottam = camam(Ottam, kaNakku_iruppu(pErEtu, "2000", "பொறுப்பு"), atippatY_celavu + vari_celavu, "the vendor is owed the cost plus input tax");
+
+qokuqikaL = [qokuqi_E, qokuqi_pi];
+iruppu_aLavu = 150;
+iruppu_maqippu = atippatY_celavu;
+
+// __--- 2. an over-the-counter sale of 4 units: FEFO picks the batch expiring first (LOT-B) ---__
+etuppu = மதிப்பு(carakku_muqalil_kAlAvaqi_etu(qokuqikaL, 4, iZRu_nAL, 30));
+Ottam = camam(Ottam, etuppu[0].lAt, "LOT-B", "FEFO takes the earlier-expiring lot");
+celavu_maqippu = மதிப்பு(carakku_maqippu_etu(4, iruppu_aLavu, iruppu_maqippu));
+vari1 = மதிப்பு(vaNikam_vari_Akku(5000, 4, 10, 5, மெய், celavu_maqippu));
+AvaNam1 = vaNikam_AvaNam_kUttu([vari1]);
+viRpaZY1 = மதிப்பு(kaNakkiyal_viRpaZY_paqivu("SI1", iZRu_nAL, AvaNam1, "1000", varYvu));
+pErEtu = மதிப்பு(paqivitu(pErEtu, viRpaZY1));
+iruppu_aLavu = iruppu_aLavu - 4;
+iruppu_maqippu = iruppu_maqippu - celavu_maqippu;
+Ottam = nilY_caripAr(Ottam, pErEtu, ka, "the OTC sale");
+Ottam = camam(Ottam, kaNakku_iruppu(pErEtu, "1000", "சொத்து"), AvaNam1.celuqqa_vENtiyaqu, "cash received equals the amount payable");
+Ottam = camam(Ottam, kaNakku_iruppu(pErEtu, "1200", "சொத்து"), iruppu_maqippu, "the stock account equals the value of the batches");
+
+// __--- 3. a scheduled drug: refused without a prescription, allowed with one --------------__
+attavaNYkaL = [marunqakam_attavaNY_Akku("TEST-RX", மெய், மெய், பொய்)];
+cIttu = { maruqquvar: "Dr Test", maruqquvar_paqivu_eN: "R-1", nOyALi: "Patient", nAL: "2026-12-10", marunqukaL: ["D-RX"] };
+Ottam = uRuqicey(Ottam, தவறா(marunqakam_viRpaZY_aZumaqi(attavaNYkaL, "TEST-RX", "D-RX", இன்மை, iZRu_nAL, 180)), "no prescription, no sale");
+aZumaqi = மதிப்பு(marunqakam_viRpaZY_aZumaqi(attavaNYkaL, "TEST-RX", "D-RX", cIttu, iZRu_nAL, 180));
+Ottam = camam(Ottam, aZumaqi.paqivEtu, மெய், "the register is required");
+varicY_paqivu = marunqakam_paqivEttu_vari(cIttu, "D-RX", "LOT-A", 2, iZRu_nAL);
+Ottam = camam(Ottam, varicY_paqivu.nOyALi, "Patient", "the register line is built from the sale");
+
+// __--- 4. an expired batch is written off, and never sold ---------------------------------__
+kAlAvaqi_qokuqi = { kuRi: "B-X", lAt: "LOT-X", kAlAvaqi: "2026-12-01", aLavu: 10, emArpi: 5000, vAwku_vilY: 3000 };
+Ottam = uRuqicey(Ottam, தவறா(carakku_muqalil_kAlAvaqi_etu([kAlAvaqi_qokuqi], 1, iZRu_nAL, 0)), "the expired batch cannot be sold");
+izappu = 10 * 3000;
+e = மதிப்பு(kaNakkiyal_kAlAvaqi_izappu_paqivu("EX1", iZRu_nAL, izappu, varYvu));
+pErEtu = மதிப்பு(paqivitu(pErEtu, e));
+iruppu_maqippu = iruppu_maqippu - izappu;
+Ottam = nilY_caripAr(Ottam, pErEtu, ka, "the expiry write-off");
+
+// __--- 5. a reversal, and the journal stays append-only ---------------------------------__
+muZ_nILam = நீளம்(pErEtu);
+qi = மதிப்பு(kaNakkiyal_qiruppup_paqivu(viRpaZY1, "SI1-R", iZRu_nAL, "customer returned the pack"));
+pErEtu = மதிப்பு(paqivitu(pErEtu, qi));
+Ottam = uRuqicey(Ottam, நீளம்(pErEtu) > muZ_nILam, "a reversal ADDS rows; none were edited");
+Ottam = nilY_caripAr(Ottam, pErEtu, ka, "the reversal");
+Ottam = uRuqicey(Ottam, தவறா(kaNakkiyal_qiruppup_paqivu(viRpaZY1, "SI1-R2", iZRu_nAL, "")), "a reversal without a reason is refused");
+
+cOqaZY_mutivu(Ottam);

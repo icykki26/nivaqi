@@ -1,0 +1,140 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Isha Maruff and Esan Maruff
+// __வழி — the one place a request becomes a call: authorise, check the permission, read the body, dispatch__
+//
+// __Route blocks cannot be imported by a test under --vm, so the work they share lives here and the blocks stay three lines long.__
+// __A write runs in one transaction: COMMIT only on a success (a status below 300), ROLLBACK on any refusal, so a refused request leaves nothing and gives its__
+// __document numbers back. A read runs in one read-only REPEATABLE READ snapshot. Nothing is read from the body or the query string until the caller is__
+// __signed in AND holds the permission the route needs.__
+
+இறக்கு "nUlakam/vativam/jEcAZ.qmz";
+இறக்கு "nUlakam/atippatY/poruL.qmz";
+இறக்கு "vaNikam_viRpaZY.qmz";
+இறக்கு "vaNikam_koLmuqal.qmz";
+இறக்கு "vaNikam_qiruppam.qmz";
+இறக்கு "vaNikam_aRikkY.qmz";
+இறக்கு "vaNikam_marunqakam.qmz";
+
+// __urimY_vakY(வகை_) — the permission a route kind needs; "" when any signed-in user may call it__
+செயல் urimY_vakY(vakY_) {
+    (vakY_ == "viRpaZY") எனில் { திரும்பு "viRpaZY.uruvAkku"; }
+    (vakY_ == "koLmuqal_pattiyal") எனில் { திரும்பு "koLmuqal.uruvAkku"; }
+    (vakY_ == "viRpaZY_qiruppam") எனில் { திரும்பு "viRpaZY.qiruppam"; }
+    (vakY_ == "koLmuqal_qiruppam") எனில் { திரும்பு "koLmuqal.qiruppam"; }
+    (vakY_ == "product_create") எனில் { திரும்பு "paNtam.mARRu"; }
+    (vakY_ == "partner_create") எனில் { திரும்பு "pawkALi.mARRu"; }
+    (vakY_ == "journal_create") எனில் { திரும்பு "kaNakku.paqivu"; }
+    (vakY_ == "carakku_nIkkam") எனில் { திரும்பு "carakku.mARRu"; }
+    (vakY_ == "vendor_payment") எனில் { திரும்பு "celuqqal.uruvAkku"; }
+    (vakY_ == "kAlAvaqiyAkum" அல்லது vakY_ == "carakku_maqippItu" அல்லது vakY_ == "batches" அல்லது vakY_ == "units") எனில் { திரும்பு "carakku.pati"; }
+    (vakY_ == "cOqaZY_iruppu" அல்லது vakY_ == "varumAZam_kURRu" அல்லது vakY_ == "iruppu_qAL" அல்லது vakY_ == "dashboard") எனில் { திரும்பு "aRikkY.pati"; }
+    (vakY_ == "attavaNY_paqivEtu" அல்லது vakY_ == "substitutes" அல்லது vakY_ == "schedules" அல்லது vakY_ == "prescriptions") எனில் { திரும்பு "marunqakam.pati"; }
+    (vakY_ == "products") எனில் { திரும்பு "paNtam.pati"; }
+    (vakY_ == "partners") எனில் { திரும்பு "pawkALi.pati"; }
+    (vakY_ == "sales_invoices" அல்லது vakY_ == "viRpaZY_vilYppattiyal" அல்லது vakY_ == "sales_returns") எனில் { திரும்பு "viRpaZY.pati"; }
+    (vakY_ == "purchase_bills" அல்லது vakY_ == "purchase_bill_detail" அல்லது vakY_ == "purchase_returns" அல்லது vakY_ == "payments") எனில் { திரும்பு "koLmuqal.pati"; }
+    (vakY_ == "accounts" அல்லது vakY_ == "nAtkuRippu" அல்லது vakY_ == "journal_entry" அல்லது vakY_ == "statement") எனில் { திரும்பு "kaNakku.pati"; }
+    திரும்பு "";
+}
+
+// __ezuqu_kYyALi(பயனர், கோரல், வகை_) — the handler a write kind names; தவறு when there is none__
+செயல் ezuqu_kYyALi(payaZar, kOral, vakY_) {
+    (vakY_ == "viRpaZY") எனில் { திரும்பு சரி(viRpaZY_uruvAkku(payaZar, kOral)); }
+    (vakY_ == "koLmuqal_pattiyal") எனில் { திரும்பு சரி(koLmuqal_uruvAkku(payaZar, kOral)); }
+    (vakY_ == "viRpaZY_qiruppam") எனில் { திரும்பு சரி(viRpaZYq_qiruppam_uruvAkku(payaZar, kOral)); }
+    (vakY_ == "koLmuqal_qiruppam") எனில் { திரும்பு சரி(koLmuqal_qiruppam_uruvAkku(payaZar, kOral)); }
+    திரும்பு தவறு("தெரியாத வழி");
+}
+
+// __puqu_ezuqu(பயனர், கோரல், வகை_) — the writes added after the first four: one transaction, COMMIT only below 300__
+செயல் puqu_ezuqu(payaZar, kOral, vakY_) {
+    kaLam_parivarqqaZY_qotawku(payaZar["kuqqakY_kuRi"], payaZar["niRuvaZam_kuRi"]);
+    vitY = vitY_pizY(500, "தெரியாத வழி  (unknown route)");
+    (vakY_ == "product_create") எனில் { vitY = paNtam_uruvAkku(payaZar, kOral); }
+    (vakY_ == "partner_create") எனில் { vitY = pawkALi_uruvAkku(payaZar, kOral); }
+    (vakY_ == "journal_create") எனில் { vitY = nAtkuRippu_uruvAkku(payaZar, kOral); }
+    (vakY_ == "carakku_nIkkam") எனில் { vitY = carakku_nIkku_cey(payaZar, kOral); }
+    (vakY_ == "vendor_payment") எனில் { vitY = celuqqal_cey(payaZar, kOral); }
+    (vitY.nilYk_kuRi < 300) எனில் { kaLam_muti(); } இன்றேல் { kaLam_qirumpu(); }
+    திரும்பு vitY;
+}
+
+// __paqivu_cEr(a, A) — the record `a` with every field of `A` added: a path parameter joins the query string, so a handler sees ONE record__
+செயல் paqivu_cEr(a, A) {
+    muTivu = a;
+    ஒவ்வொரு pelar_ இல் pulawkaL(A) { muTivu[pelar_] = A[pelar_]; }
+    திரும்பு muTivu;
+}
+
+// __vazi_kYyAL(தலைப்பு_, உடல்_உரை, வகை_) — a write or the sign-in; returns {நிலைக்_குறி, விடை_உடல்}__
+// __வகை_: login, sale, purchase_bill, sales_return, purchase_return, product_create, partner_create, journal_create, write_off, vendor_payment.__
+செயல் vazi_kYyAL(qalYppu_, utal_urY, vakY_) {
+    (vakY_ == "login") எனில் {
+        u_ = ஜேசான்_படி(utal_urY);
+        (தவறா(u_)) எனில் { திரும்பு vitY_pizY(400, "செல்லாத ஜேசான்  (invalid JSON)"); }
+        திரும்பு nuzYvu_uruvAkku(மதிப்பு(u_));
+    }
+    a = awkIkAram(qalYppu_);
+    (தவறா(a)) எனில் { திரும்பு தவறு_மதிப்பு(a); }
+    urimY_ = urimY_vakY(vakY_);
+    (urimY_ == "") எனில் { திரும்பு vitY_pizY(500, "தெரியாத வழி  (unknown route)"); }
+    (இல்லை urimY_uNtA(மதிப்பு(a), urimY_)) எனில் { திரும்பு vitY_pizY(403, "அனுமதி இல்லை  (you are not permitted to do this)"); }
+    u = ஜேசான்_படி(utal_urY);
+    (தவறா(u)) எனில் { திரும்பு vitY_pizY(400, "செல்லாத ஜேசான்  (invalid JSON)"); }
+    kY_ = ezuqu_kYyALi(மதிப்பு(a), மதிப்பு(u), vakY_);
+    (சரியா(kY_)) எனில் { திரும்பு மதிப்பு(kY_); }
+    திரும்பு puqu_ezuqu(மதிப்பு(a), மதிப்பு(u), vakY_);
+}
+
+// __pati_kYyALi(பயனர், வினா, வகை_) — the handler a read kind names, or இன்மை__
+செயல் pati_kYyALi(payaZar, viZA, vakY_) {
+    (vakY_ == "kAlAvaqiyAkum") எனில் { திரும்பு a_kAlAvaqi(payaZar, viZA); }
+    (vakY_ == "carakku_maqippItu") எனில் { திரும்பு a_carakku_maqippu(payaZar, viZA); }
+    (vakY_ == "cOqaZY_iruppu") எனில் { திரும்பு a_iruppAyvu(payaZar, viZA); }
+    (vakY_ == "varumAZam_kURRu") எனில் { திரும்பு a_varumAZam(payaZar, viZA); }
+    (vakY_ == "iruppu_qAL") எனில் { திரும்பு a_iruppunilY(payaZar, viZA); }
+    (vakY_ == "attavaNY_paqivEtu") எனில் { திரும்பு a_paqivEtu(payaZar, viZA); }
+    (vakY_ == "me") எனில் { திரும்பு nAZ_cey(payaZar, viZA); }
+    (vakY_ == "dashboard") எனில் { திரும்பு mukappu_cey(payaZar, viZA); }
+    (vakY_ == "products") எனில் { திரும்பு paNtam_pattiyal(payaZar, viZA); }
+    (vakY_ == "batches") எனில் { திரும்பு qokuqi_pattiyal(payaZar, viZA); }
+    (vakY_ == "units") எனில் { திரும்பு alaku_pattiyal(payaZar, viZA); }
+    (vakY_ == "partners") எனில் { திரும்பு pawkALi_pattiyal(payaZar, viZA); }
+    (vakY_ == "sales_invoices") எனில் { திரும்பு vilYppattiyal_pattiyal(payaZar, viZA); }
+    (vakY_ == "viRpaZY_vilYppattiyal") எனில் { திரும்பு vilYppattiyal_vivaram(payaZar, viZA); }
+    (vakY_ == "purchase_bills") எனில் { திரும்பு pattiyal_pattiyal(payaZar, viZA); }
+    (vakY_ == "purchase_bill_detail") எனில் { திரும்பு pattiyal_vivaram(payaZar, viZA); }
+    (vakY_ == "sales_returns") எனில் { திரும்பு viRpaZYq_qiruppap_pattiyal(payaZar, viZA); }
+    (vakY_ == "purchase_returns") எனில் { திரும்பு koLmuqal_qiruppap_pattiyal(payaZar, viZA); }
+    (vakY_ == "accounts") எனில் { திரும்பு kaNakku_pattiyal(payaZar, viZA); }
+    (vakY_ == "nAtkuRippu") எனில் { திரும்பு nAtkuRippu_pattiyal(payaZar, viZA); }
+    (vakY_ == "journal_entry") எனில் { திரும்பு nAtkuRippu_vivaram(payaZar, viZA); }
+    (vakY_ == "statement") எனில் { திரும்பு kaNakku_aRikkY_cey(payaZar, viZA); }
+    (vakY_ == "payments") எனில் { திரும்பு celuqqal_pattiyal(payaZar, viZA); }
+    (vakY_ == "substitutes") எனில் { திரும்பு mARRu_pattiyal(payaZar, viZA); }
+    (vakY_ == "schedules") எனில் { திரும்பு attavaNY_pattiyal(payaZar, viZA); }
+    (vakY_ == "prescriptions") எனில் { திரும்பு marunquccIttu_pattiyal(payaZar, viZA); }
+    திரும்பு இன்மை;
+}
+
+// __pati_uruvAkku(பயனர், வினா, வகை_) — one read-only snapshot; always ROLLBACK (nothing was written, so nothing is kept either way)__
+செயல் pati_uruvAkku(payaZar, viZA, vakY_) {
+    (இல்லை (வகை(viZA) == "a record")) எனில் { திரும்பு vitY_pizY(400, "வினா செல்லாதது  (the query string is not valid)"); }
+    kaLam_patikka_qotawku(payaZar["kuqqakY_kuRi"], payaZar["niRuvaZam_kuRi"]);
+    vitY = pati_kYyALi(payaZar, viZA, vakY_);
+    (vitY == இன்மை) எனில் { vitY = vitY_pizY(500, "தெரியாத அறிக்கை  (unknown report)"); }
+    kaLam_qirumpu();
+    திரும்பு vitY;
+}
+
+// __vazi_pati(தலைப்பு_, வினா_, வகை_) — the same for a read-only GET: authorise, check the permission, then the snapshot. `வினா_` carries the query string__
+// __AND any path parameters (the route block merges them), so a handler sees one record.__
+செயல் vazi_pati(qalYppu_, viZA_, vakY_) {
+    a = awkIkAram(qalYppu_);
+    (தவறா(a)) எனில் { திரும்பு தவறு_மதிப்பு(a); }
+    urimY_ = urimY_vakY(vakY_);
+    (இல்லை (urimY_ == "")) எனில் {
+        (இல்லை urimY_uNtA(மதிப்பு(a), urimY_)) எனில் { திரும்பு vitY_pizY(403, "அனுமதி இல்லை  (you are not permitted to do this)"); }
+    }
+    திரும்பு pati_uruvAkku(மதிப்பு(a), viZA_, vakY_);
+}

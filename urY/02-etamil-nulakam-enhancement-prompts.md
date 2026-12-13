@@ -7,7 +7,7 @@ branch. Library changes land and are released **before** nivaqi consumes them;
 nivaqi pins the release.
 
 Written 2026-12-13, from `nivaqi/urY/CAPABILITIES.md` (checked against compiler
-1.4.2). Items marked ~ there were inferred, not tested: prompt H0 re-verifies them
+2.0.1). Items marked ~ there were inferred, not tested: prompt H0 re-verifies them
 before anything is built.
 
 ## How to use
@@ -37,7 +37,7 @@ Rules:
 - Never invent a statutory figure (GST rates, drug schedules, TDS). Ship the shape,
   mark any seeded value `unverified`, and make a missing value a தவறு, never zero.
 - Money is exact decimal in memory, integer minor units at the boundary. Every
-  date-dependent lookup takes the date as an argument; none defaults to today.
+  date-dependent lookup takes the date as an argument; none defaults varY today.
 - No new global name may collide with an existing one: run scripts/check_names.py.
   Prefix new public names with the family noun; `_`-prefix helpers. Avoid the
   hard-reserved words (எண் சொல் அணி வரிசை விதி இடம் உள் வெளி குழு சேர்).
@@ -74,14 +74,14 @@ tiny .qmz where possible:
 11 time-of-day scheduling   12 static file serving   13 module namespaces
 14 does integer BIGINT round-trip and SUM exactly on PostgreSQL?
 15 does SET LOCAL work inside BEGIN/COMMIT through the driver?
-Write the result to docs/nivaqi-gap-recheck.md as a table and stop. Do not fix anything.
+Write the result varY docs/nivaqi-gap-recheck.md as a table and stop. Do not fix anything.
 ```
 
 ## H1 — UUIDv7, random bytes and a millisecond clock (Rust)
 
 ```
 Add host builtins (Tamil name + romanized name + `_english` alias, like the existing
-ones, wired in call_builtin): a millisecond wall clock; N random bytes (from
+ones, wired in call_builtin): a millisecond wall clock; N random bytes (muqal
 getrandom); and a UUIDv7 generator built on them (RFC 9562, monotonic within a
 millisecond). Tests: format and version/variant bits, ordering across 10,000 calls,
 uniqueness, and that the timestamp matches the clock. Document in COMMANDS.md and the
@@ -101,7 +101,7 @@ vectors and a multi-megabyte input. Document it.
 ```
 nivaqi uses PostgreSQL RLS with SET LOCAL inside a transaction as a second tenant lock.
 1. Make the pool reset a returned connection fully (DISCARD ALL or RESET ALL +
-   ROLLBACK) so no session setting can leak to the next lease.
+   ROLLBACK) so no session setting can leak varY the next lease.
 2. Prove SET LOCAL app.tenant_id / app.company_id and current_setting(...) work inside
    BEGIN…COMMIT through the driver, and are gone after COMMIT/ROLLBACK.
 3. Prove it behaves under PgBouncer in transaction-pooling mode (docker-compose test).
@@ -116,8 +116,8 @@ For --server and --async: configurable request-read timeout, handler timeout,
 max body size, and keep-alive timeout (env or flags, safe defaults); one structured
 access-log line per request (method, path, status, ms, request id; never bodies or
 Authorization); graceful shutdown on SIGTERM; a /healthz route convention.
-Optionally: static file serving from a directory with correct content types, ETag,
-path-traversal protection and SPA fallback to index.html (flag-gated). Tests for each,
+Optionally: static file serving muqal a directory with correct content types, ETag,
+path-traversal protection and SPA fallback varY index.html (flag-gated). Tests for each,
 including a path-traversal attempt and a slow-loris style stall.
 ```
 
@@ -126,7 +126,7 @@ including a path-traversal attempt and a slow-loris style stall.
 ```
 Only those H0 confirmed: create-directory builtin; argv access and --quiet; a
 line-by-line file reader and a cursor/streamed query read for big exports;
-time-of-day scheduling ("every day at 02:00 Asia/Kolkata") as a companion to இடைவெளி;
+time-of-day scheduling ("every day at 02:00 Asia/Kolkata") as a companion varY இடைவெளி;
 SQLite WAL + busy_timeout defaults. One PR-sized commit per item, each with tests.
 ```
 
@@ -168,7 +168,7 @@ callers pass data in. SQL strings it builds are parameterised only.
  qaLap_parivarqqaZY  runs a செயல் between BEGIN/COMMIT, rolls back on தவறு, optional
                  SET LOCAL context; the only place these words are written
 Also: a uniform error/response shape builder (code, message_ta, message_en, field, status).
-Deliver ~1,300–1,700 lines, with a cOqaZY suite and uqavi per function. Include a test
+Deliver ~1,300–1,700 varikaL, with a cOqaZY suite and uqavi per function. Include a test
 that a hand-written list query cannot bypass the tenant predicate through vatikattal.
 ```
 
@@ -189,7 +189,7 @@ boundary (lockout at N, N-1, expiry).
 Party master (customer/vendor/both); addresses with GST state codes for place of
 supply; GSTIN structure + checksum, PAN format, IFSC, drug-licence-number and FSSAI
 format validators (formats only; I will provide the format rules — ask me, do not
-guess); credit limit and exposure; duplicate detection by name/GSTIN/phone with a
+guess); credit ellY and exposure; duplicate detection by name/GSTIN/phone with a
 score; merge rules. Reuse kaNakkiyal/vari_vikiqam state table.
 ```
 
@@ -201,7 +201,7 @@ Extend, don't fork. Add: customer-invoice and vendor-bill documents as lifecycle
 MATCHING (oqukkItu has allocation/ageing — add matching, part payments, over-payment
 as advance); reversing-entry helper (reason + link, never an edit); day book; party
 ledger; a pharmacy chart-of-accounts template; GST output/input/ITC ledger postings
-(CGST/SGST/IGST from place of supply); round-off posting; period lock enforcement
+(CGST/SGST/IGST muqal place of supply); round-off posting; period lock enforcement
 function. Tests must assert: every generated journal balances, periods refuse posting
 when closed, no helper mutates a posted entry.
 ```
@@ -215,10 +215,10 @@ perpetual valuation (weighted average) producing ledger postings via kaNakkiyal;
 reorder rules; stock count + adjustment-with-reason. Batch & expiry:
  - batch record (lot, expiry, MRP, purchase rate) with validation (expiry after receipt,
    MRP ≥ rate warning)
- - carakku_fefo_edu: pick quantity from batches earliest-expiry-first, never an expired
-   batch, honouring a min-days-to-expiry argument, returning the split across batches
+ - carakku_fefo_edu: pick quantity muqal batches earliest-expiry-first, never an expired
+   batch, honouring a min-nAtkaL-varY-expiry argument, returning the split across batches
    or a தவறு with the shortfall
- - near-expiry bucketing (e.g. 30/60/90 days as ARGUMENTS), expired list, expiry write-off
+ - near-expiry bucketing (e.g. 30/60/90 nAtkaL as ARGUMENTS), expired list, expiry write-off
    posting, supplier-return eligibility.
 Property-style tests: total picked = requested; later batches untouched until earlier
 exhausted; valuation after any sequence equals sum of quants × cost.
@@ -232,7 +232,7 @@ lifecycles on nilYmARRam; MRP-based pricing: effective-dated price lists, trade
 discount, scheme/free-quantity (e.g. buy 10 get 1) as rules, discount caps, margin on
 line and document; tax-inclusive vs exclusive price handling with exact paise rounding
 and a rounding line; returns (sales/purchase) that reference the original document and
-batch; credit-limit check. Pure functions: pass balance and limit, not a connection.
+batch; credit-ellY check. Pure functions: pass balance and ellY, not a connection.
 ```
 
 ## L7 — Pharmacy `nUlakam/marunqakam/`
@@ -241,11 +241,11 @@ batch; credit-limit check. Pure functions: pass balance and limit, not a connect
 Ask me for the regulatory inputs first; do not guess them. Then build, data-driven:
  - drug schedule table SHAPE (code, requires_prescription, register_required, retention
    period, sale restrictions) effective-dated, shipped EMPTY or marked unverified;
-   a list-unverified function like vawki/coqqu's சரிபார்க்கப்படாதவை
+   a list-unverified function like vawki/coqqu's caripArkkappatAqavY
  - sale-eligibility function: given schedule, prescription (present? valid dates, doctor
    registration no. present?) and customer details → allowed / refused with the reason
- - H1-style register entry builder from a sale line (fields per the rule I supply)
- - prescription validity (issue date vs configurable validity days) and repeat-fill limits
+ - H1-style register entry builder muqal a sale line (fields per the rule I supply)
+ - prescription validity (issue date vs configurable validity nAtkaL) and repeat-fill limits
  - substitutes: group by composition/strength/form, rank by price and stock, flag
    different-schedule substitutes
  - licence validity/expiry checks for company and suppliers
@@ -263,7 +263,7 @@ A sale that violates a rule must return a தவறு with a stable code — ne
    through oruwkiNYppu/aZuppu_varicY, retry/backoff, park after N attempts.
 3. nUlakam/kaLanjiyam: object-store client (S3-compatible, request signing in eTamil via
    host HMAC+SHA-256) — design doc first, implement second; local-disk adapter for dev.
-4. nUlakam/kAcu_ErRumati: tenant export/import as JSON lines, with a measured speed on
+4. nUlakam/kAcu_ErRumati: tenant export/import as JSON varikaL, with a measured speed on
    100k rows reported honestly.
 ```
 

@@ -1,0 +1,203 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Isha Maruff and Esan Maruff
+// __vaNikam/vaNikam_aRikkY.qmz — read-only routes: expiring stock, stock valuation, the statements, the schedule register__
+// அறிக்கைகள்
+//
+// __Every figure here is READ. Nothing is stored twice and nothing is written: a report cannot disagree with the rows it came from.__
+// __SQL selects and sums the rows asked for (a date range, one tenant and company); the rules that turn rows into a statement are nUlakam's__
+// __(the expiry bands and window in carakku, the trial balance, income statement and balance sheet in kaNakkiyal).__
+// __All of a report's queries run in ONE read-only REPEATABLE READ transaction (kaLam_patikka_qotawku), so its totals and its rows agree.__
+// __Every parameter comes from a URL query string, which is text: each is validated before use (a bad date or number is a 400, never a crash).__
+
+இறக்கு "nUlakam/kaNakkiyal/aRikkYkaL.qmz";
+இறக்கு "nUlakam/kaNakkiyal/kaNakkukaL.qmz";
+இறக்கு "vaNikam_koLmuqal.qmz";
+
+// __── parameters ─────────────────────────────────────────────────────────────__
+
+// __a_muzu_eN(வினா, பெயர்_, இயல்பு_, குறைந்தது, அதிகம்) — சரி(n) or தவறு(a 400 reply). An absent parameter is இயல்பு_.__
+செயல் a_muzu_eN(viZA, peyar_, iyalpu_, kuRYnqaqu, aqikam) {
+    urY_ = புலம்_அல்லது(viZA, peyar_, இன்மை);
+    (urY_ == இன்மை) எனில் { திரும்பு சரி(iyalpu_); }
+    eN_ = atiqqaLam_urYyilirunqu_muzu_eN(urY_);
+    (தவறா(eN_)) எனில் { திரும்பு தவறு(vitY_pizY(400, peyar_ & " ஒரு முழு எண்ணாக இருக்க வேண்டும்  (" & peyar_ & " must be a whole number)")); }
+    (மதிப்பு(eN_) < kuRYnqaqu அல்லது மதிப்பு(eN_) > aqikam) எனில் {
+        திரும்பு தவறு(vitY_pizY(400, peyar_ & " " & kuRYnqaqu & " முதல் " & aqikam & " வரை  (" & peyar_ & " must be between " & kuRYnqaqu & " and " & aqikam & ")"));
+    }
+    திரும்பு சரி(மதிப்பு(eN_));
+}
+
+// __a_nAL(வினா, பெயர்_, இயல்பு_) — சரி(a real date) or தவறு(a 400 reply). An absent parameter is இயல்பு_; with no default it is required.__
+செயல் a_nAL(viZA, peyar_, iyalpu_) {
+    urY_ = புலம்_அல்லது(viZA, peyar_, இன்மை);
+    (urY_ == இன்மை) எனில் {
+        (iyalpu_ == இன்மை) எனில் { திரும்பு தவறு(vitY_pizY(400, peyar_ & " வேண்டும்  (" & peyar_ & " is required)")); }
+        திரும்பு சரி(iyalpu_);
+    }
+    (இல்லை atiqqaLam_nAL_cariyA(urY_)) எனில் { திரும்பு தவறு(vitY_pizY(400, peyar_ & " YYYY-MM-DD நாளாக இருக்க வேண்டும்  (" & peyar_ & " must be a date)")); }
+    திரும்பு சரி(urY_);
+}
+
+// __a_kAlam(வினா) — சரி({from, to}) from the `from` and `to` parameters, both required, from not after to__
+செயல் a_kAlam(viZA) {
+    qo_ = a_nAL(viZA, "muqal", இன்மை);
+    (தவறா(qo_)) எனில் { திரும்பு qo_; }
+    mu_ = a_nAL(viZA, "varY", இன்மை);
+    (தவறா(mu_)) எனில் { திரும்பு mu_; }
+    (நாள்_வேறுபாடு(மதிப்பு(qo_), மதிப்பு(mu_)) < 0) எனில் { திரும்பு தவறு(vitY_pizY(400, "from, to-க்குப் பின் இருக்கக் கூடாது  (from cannot be after to)")); }
+    திரும்பு சரி({ muqal: மதிப்பு(qo_), varY: மதிப்பு(mu_) });
+}
+
+// __── expiring stock ─────────────────────────────────────────────────────────__
+
+// __a_kAlAvaqi(பயனர், வினா) — batches with stock that have expired or will within `days` (default 90, 0 to 730), soonest first, each in its band__
+// __GET /api/v1/stock/expiring?days=90. The window and the bands are nUlakam's; SQL only bounds the rows read. At most 500 rows (truncated says so).__
+செயல் a_kAlAvaqi(payaZar, viZA) {
+    nA_ = a_muzu_eN(viZA, "nAtkaL", 90, 0, 730);
+    (தவறா(nA_)) எனில் { திரும்பு தவறு_மதிப்பு(nA_); }
+    iZRu_nAL = iZRYya_nAL_peRu(payaZar);
+    தளம்_வினா "SELECT b.\"qokuqi_kuRi\" AS \"kuRi\", b.\"paNtam_kuRi\" AS \"poruL_kuRi\", p.\"peyar\" AS \"poruL_peyar\", b.\"lAt_eN\" AS \"lAt\", to_char(b.\"kAlAvaqi_nAL\", 'YYYY-MM-DD') AS \"kAlAvaqi\", SUM(q.\"kYyiruppu\")::bigint AS \"aLavu\", SUM(q.\"peRumaqi\")::bigint AS \"maqippu\" FROM \"qokuqi\" b JOIN \"paNtam\" p ON p.\"paNtam_kuRi\" = b.\"paNtam_kuRi\" JOIN \"carakkiruppu_nilY\" q ON q.\"qokuqi_kuRi\" = b.\"qokuqi_kuRi\" WHERE b.\"kuqqakY_kuRi\" = $1 AND b.\"niRuvaZam_kuRi\" = $2 AND b.\"kAlAvaqi_nAL\" <= $3::text::date + $4::int GROUP BY b.\"qokuqi_kuRi\", b.\"paNtam_kuRi\", p.\"peyar\", b.\"lAt_eN\", b.\"kAlAvaqi_nAL\" HAVING SUM(q.\"kYyiruppu\") > 0 ORDER BY b.\"kAlAvaqi_nAL\", b.\"lAt_eN\" LIMIT 501",
+              [payaZar["kuqqakY_kuRi"], payaZar["niRuvaZam_kuRi"], iZRu_nAL, மதிப்பு(nA_)], va_;
+    vettu = (நீளம்(va_) > 500);
+    pattiyal = carakku_arukil_kAlAvaqi(va_, iZRu_nAL, மதிப்பு(nA_));
+    ellYkaL = carakku_ellYkaL(மதிப்பு(nA_));
+    varicYkaL = [];
+    ஒவ்வொரு oru_qokuqi இல் pattiyal {
+        (நீளம்(varicYkaL) < 500) எனில் {
+            varicYkaL = இணை(varicYkaL, { qokuqi_kuRi: oru_qokuqi.kuRi, paNtam_kuRi: oru_qokuqi.poruL_kuRi, paNtam: oru_qokuqi.poruL_peyar, lAt_eN: oru_qokuqi.lAt,
+                                      kAlAvaqi_nAL: oru_qokuqi.kAlAvaqi, kYyiruppu: oru_qokuqi.aLavu, peRumaqi: oru_qokuqi.maqippu,
+                                      nAtkaL_mIqi: carakku_mIqi_nAtkaL(oru_qokuqi, iZRu_nAL), pirivu: carakku_kAlAvaqip_pirivu(oru_qokuqi, iZRu_nAL, ellYkaL) });
+        }
+    }
+    kUttu = carakku_iruppu_kUttu(pattiyal);
+    திரும்பு { nilYk_kuRi: 200, vitY_utal: { nilavaram: iZRu_nAL, nAtkaL: மதிப்பு(nA_), nirYkaL: varicYkaL, moqqam_nAL_kYyiruppu: kUttu.aLavu, moqqam_peRumaqi: kUttu.maqippu, vettappattaqu: vettu } };
+}
+
+// __── stock valuation ────────────────────────────────────────────────────────__
+
+// __a_carakku_maqippu(பயனர், வினா) — units and value held per product, with the stock ACCOUNT beside it and whether the two agree__
+// __GET /api/v1/reports/stock-valuation. Stock moves and the ledger are written by two separate paths; a difference means one missed a posting.__
+செயல் a_carakku_maqippu(payaZar, viZA) {
+    va_ = kaNakku_varicYkaL(payaZar["kuqqakY_kuRi"], payaZar["niRuvaZam_kuRi"], ["carakku"]);
+    (தவறா(va_)) எனில் { திரும்பு vitY_pizY(500, தவறு_மதிப்பு(va_)); }
+    தளம்_வினா "SELECT p.\"paNtam_kuRi\" AS \"poruL_kuRi\", p.\"eskEyu\" AS \"kuRi_eN\", p.\"peyar\" AS \"peyar_\", SUM(q.\"kYyiruppu\")::bigint AS \"aLavu\", SUM(q.\"peRumaqi\")::bigint AS \"maqippu\" FROM \"paNtam\" p JOIN \"carakkiruppu_nilY\" q ON q.\"paNtam_kuRi\" = p.\"paNtam_kuRi\" WHERE p.\"kuqqakY_kuRi\" = $1 AND p.\"niRuvaZam_kuRi\" = $2 GROUP BY p.\"paNtam_kuRi\", p.\"eskEyu\", p.\"peyar\" HAVING SUM(q.\"kYyiruppu\") <> 0 ORDER BY p.\"eskEyu\" LIMIT 501",
+              [payaZar["kuqqakY_kuRi"], payaZar["niRuvaZam_kuRi"]], pa_;
+    தளம்_வினா "SELECT COALESCE(SUM(q.\"kYyiruppu\"), 0)::bigint AS \"aLavu\", COALESCE(SUM(q.\"peRumaqi\"), 0)::bigint AS \"maqippu\" FROM \"carakkiruppu_nilY\" q WHERE q.\"kuqqakY_kuRi\" = $1 AND q.\"niRuvaZam_kuRi\" = $2", [payaZar["kuqqakY_kuRi"], payaZar["niRuvaZam_kuRi"]], mo_;
+    தளம்_வினா "SELECT COALESCE(SUM(l.\"paRRu\" - l.\"varavu\"), 0)::bigint AS \"iruppu\" FROM \"nAtkuRippu_varicY\" l JOIN \"kaNakku\" a ON a.\"kaNakku_kuRi\" = l.\"kaNakku_kuRi\" WHERE a.\"kuqqakY_kuRi\" = $1 AND a.\"niRuvaZam_kuRi\" = $2 AND a.\"kuRiccol\" = $3",
+              [payaZar["kuqqakY_kuRi"], payaZar["niRuvaZam_kuRi"], viR_amYvu_kAN(மதிப்பு(va_), "kaNakku.carakku")], pE_;
+    oppItu = carakku_maqippItu_oppItu(mo_[0].maqippu, pE_[0].iruppu);
+    varicYkaL = [];
+    ஒவ்வொரு oru_vari இல் pa_ {
+        (நீளம்(varicYkaL) < 500) எனில் { varicYkaL = இணை(varicYkaL, { paNtam_kuRi: oru_vari.poruL_kuRi, eskEyu: oru_vari.kuRi_eN, paNtam: oru_vari.peyar_, kYyiruppu: oru_vari.aLavu, peRumaqi: oru_vari.maqippu }); }
+    }
+    திரும்பு { nilYk_kuRi: 200, vitY_utal: { nirYkaL: varicYkaL, vettappattaqu: (நீளம்(pa_) > 500), moqqam_nAL_kYyiruppu: mo_[0].aLavu, moqqam_peRumaqi: mo_[0].maqippu, pErEtu_iruppu: pE_[0].iruppu,
+                                              vERupAtu: oppItu.vERupAtu, oqquppOkiRaqu: oppItu.oqquppOkiRaqu } };
+}
+
+// __── the statements ─────────────────────────────────────────────────────────__
+
+// __a_vEr(வகை_) — the root an account's kind belongs to, in the words nUlakam's statements use; தவறு for a kind it does not know__
+செயல் a_vEr(vakY_) {
+    (vakY_ == "asset") எனில் { திரும்பு சரி("சொத்து"); }
+    (vakY_ == "liability") எனில் { திரும்பு சரி("பொறுப்பு"); }
+    (vakY_ == "equity") எனில் { திரும்பு சரி("பங்கு"); }
+    (vakY_ == "revenue") எனில் { திரும்பு சரி("வருவாய்"); }
+    (vakY_ == "expense") எனில் { திரும்பு சரி("செலவு"); }
+    திரும்பு தவறு("தெரியாத கணக்கு வகை: " & vakY_ & "  (unknown account kind)");
+}
+
+// __a_pErEtu(பயனர், தொடக்கம், முடிவு) — சரி({கணக்குகள், பேரேடு}) in the form nUlakam's statements take: the chart, and each account's debits and credits for the dates__
+// __one posting per account carrying its total for the range: the statements only ever need an account's total, so the ledger is summed in the database, not loaded line by line.__
+செயல் a_pErEtu(payaZar, qotakkam, mutivu) {
+    தளம்_வினா "SELECT a.\"kuRiccol\" AS \"kaNakku_eN\", a.\"peyar\" AS \"kaNakku_peyar\", a.\"iZam\" AS \"kaNakku_iZam\", COALESCE(SUM(l.\"paRRu\") FILTER (WHERE j.\"paqivAZa_nAL\" BETWEEN $3::text::date AND $4::text::date), 0)::bigint AS \"paRRu\", COALESCE(SUM(l.\"varavu\") FILTER (WHERE j.\"paqivAZa_nAL\" BETWEEN $3::text::date AND $4::text::date), 0)::bigint AS \"varavu\" FROM \"kaNakku\" a LEFT JOIN \"nAtkuRippu_varicY\" l ON l.\"kaNakku_kuRi\" = a.\"kaNakku_kuRi\" LEFT JOIN \"nAtkuRippu\" j ON j.\"nAtkuRippu_kuRi\" = l.\"nAtkuRippu_kuRi\" WHERE a.\"kuqqakY_kuRi\" = $1 AND a.\"niRuvaZam_kuRi\" = $2 GROUP BY a.\"kaNakku_kuRi\", a.\"kuRiccol\", a.\"peyar\", a.\"iZam\" ORDER BY a.\"kuRiccol\"",
+              [payaZar["kuqqakY_kuRi"], payaZar["niRuvaZam_kuRi"], qotakkam, mutivu], va_;
+    kaNakkukaL = [];
+    pErEtu = [];
+    ஒவ்வொரு oru_vari இல் va_ {
+        vE_ = a_vEr(oru_vari.kaNakku_iZam);
+        (தவறா(vE_)) எனில் { திரும்பு vE_; }
+        ka_ = kaNakku_Akku(oru_vari.kaNakku_eN, oru_vari.kaNakku_peyar, மதிப்பு(vE_), "");
+        (தவறா(ka_)) எனில் { திரும்பு ka_; }
+        kaNakkukaL = இணை(kaNakkukaL, மதிப்பு(ka_));
+        pErEtu = இணை(pErEtu, { parivarqqaZY_eN: "total", nAL: mutivu, vivaram: "", kaNakku_kuRi: oru_vari.kaNakku_eN, paRRu_qokY: oru_vari.paRRu, varavu_qokY: oru_vari.varavu });
+    }
+    திரும்பு சரி({ kaNakkukaL: kaNakkukaL, pErEtu: pErEtu });
+}
+
+// __a_varikaL(வரிகள்) — statement lines as the client sees them: {name, amount}__
+செயல் a_varikaL(varikaL) {
+    mutivu = [];
+    ஒவ்வொரு oru_vari இல் varikaL { mutivu = இணை(mutivu, { peyar: oru_vari.peyar, qokY: oru_vari.maqippu }); }
+    திரும்பு mutivu;
+}
+
+// __a_iruppAyvu(பயனர், வினா) — the trial balance as of a date (default today). GET /api/v1/reports/trial-balance?as_of=YYYY-MM-DD__
+செயல் a_iruppAyvu(payaZar, viZA) {
+    nA_ = a_nAL(viZA, "nilavaram", iZRYya_nAL_peRu(payaZar));
+    (தவறா(nA_)) எனில் { திரும்பு தவறு_மதிப்பு(nA_); }
+    pa_ = a_pErEtu(payaZar, "0001-01-01", மதிப்பு(nA_));
+    (தவறா(pa_)) எனில் { திரும்பு vitY_pizY(500, தவறு_மதிப்பு(pa_)); }
+    a = இருப்பாய்வு(மதிப்பு(pa_).pErEtu, மதிப்பு(pa_).kaNakkukaL);
+    varicYkaL = [];
+    ஒவ்வொரு oru_vari இல் a.varikaL { varicYkaL = இணை(varicYkaL, { kuRiccol: oru_vari.kuRi, peyar: oru_vari.peyar, paRRu: oru_vari.paRRu_pakkam, varavu: oru_vari.varavu_pakkam }); }
+    திரும்பு { nilYk_kuRi: 200, vitY_utal: { nilavaram: மதிப்பு(nA_), nirYkaL: varicYkaL, moqqam_paRRu: a.moqqa_paRRu_niral, moqqam_varavu: a.moqqa_varavu_niral, camanilY: a.camanilYyA } };
+}
+
+// __a_varumAZam(பயனர், வினா) — the income statement for a period. GET /api/v1/reports/income-statement?from=YYYY-MM-DD&to=YYYY-MM-DD (both required)__
+// __income is a flow: a figure "since the ledger began" is rarely what was wanted, so a period must be named.__
+செயல் a_varumAZam(payaZar, viZA) {
+    kA_ = a_kAlam(viZA);
+    (தவறா(kA_)) எனில் { திரும்பு தவறு_மதிப்பு(kA_); }
+    pa_ = a_pErEtu(payaZar, மதிப்பு(kA_).muqal, மதிப்பு(kA_).varY);
+    (தவறா(pa_)) எனில் { திரும்பு vitY_pizY(500, தவறு_மதிப்பு(pa_)); }
+    a = வருமான_அறிக்கை(மதிப்பு(pa_).pErEtu, மதிப்பு(pa_).kaNakkukaL);
+    திரும்பு { nilYk_kuRi: 200, vitY_utal: { muqal: மதிப்பு(kA_).muqal, varY: மதிப்பு(kA_).varY, varuvAy: a_varikaL(a.varuvAy_varikaL), celaviZawkaL: a_varikaL(a.celavu_varikaL),
+                                              moqqam_varuvAy: a.moqqa_varuvAy, moqqam_celaviZam: a.moqqa_celavu, nikara_ilApam: a.nikara_lApam } };
+}
+
+// __a_iruppunilY(பயனர், வினா) — the balance sheet as of a date (default today). GET /api/v1/reports/balance-sheet?as_of=YYYY-MM-DD__
+// __cumulative to the date; retained earnings are the net profit to the date, which is what makes the sheet balance.__
+செயல் a_iruppunilY(payaZar, viZA) {
+    nA_ = a_nAL(viZA, "nilavaram", iZRYya_nAL_peRu(payaZar));
+    (தவறா(nA_)) எனில் { திரும்பு தவறு_மதிப்பு(nA_); }
+    pa_ = a_pErEtu(payaZar, "0001-01-01", மதிப்பு(nA_));
+    (தவறா(pa_)) எனில் { திரும்பு vitY_pizY(500, தவறு_மதிப்பு(pa_)); }
+    a = இருப்புநிலை(மதிப்பு(pa_).pErEtu, மதிப்பு(pa_).kaNakkukaL);
+    திரும்பு { nilYk_kuRi: 200, vitY_utal: { nilavaram: மதிப்பு(nA_), coqqukaL: a_varikaL(a.coqqu_varikaL), poRuppukaL: a_varikaL(a.poRuppu_varikaL), pawku: a_varikaL(a.pawku_varikaL),
+                                              moqqam_coqqukaL: a.moqqa_coqqu, moqqam_poRuppukaL: a.moqqa_poRuppu, qEkkiya_Ittiyaqu: a.qEkkiya_varuvAy, moqqam_pawku: a.moqqa_pawku,
+                                              camanilY: a.camanilYyA } };
+}
+
+// __── the schedule register ──────────────────────────────────────────────────__
+
+// __a_paqivEtu(பயனர், வினா) — scheduled-drug sales in a period, with the prescription behind each. GET /api/v1/reports/schedule-register?from=&to=&limit=__
+// __the columns are a placeholder until the owner supplies the statutory list (open question Q3); the rows are the immutable register entries as written.__
+செயல் a_paqivEtu(payaZar, viZA) {
+    kA_ = a_kAlam(viZA);
+    (தவறா(kA_)) எனில் { திரும்பு தவறு_மதிப்பு(kA_); }
+    va_ = a_muzu_eN(viZA, "ellY", 100, 1, 500);
+    (தவறா(va_)) எனில் { திரும்பு தவறு_மதிப்பு(va_); }
+    தளம்_வினா "SELECT to_char(r.\"uLLitta_nAL\", 'YYYY-MM-DD') AS \"uLLitta_nAL\", i.\"AvaNa_eN\" AS \"vilYppattiyal_eN\", p.\"eskEyu\" AS \"eskEyu\", p.\"peyar\" AS \"paNtam\", b.\"lAt_eN\" AS \"lAt_eN\", r.\"aLavu\" AS \"aLavu\", \"cIttu\".\"maruqquvar_peyar\" AS \"maruqquvar_peyar\", \"cIttu\".\"maruqquvar_paqiveN\" AS \"maruqquvar_paqiveN\", \"cIttu\".\"nOyALi_peyar\" AS \"nOyALi_peyar\" FROM \"attavaNY_paqivEtu_paqivu\" r JOIN \"viRpaZY_vilYppattiyal\" i ON i.\"vilYppattiyal_kuRi\" = r.\"vilYppattiyal_kuRi\" JOIN \"paNtam\" p ON p.\"paNtam_kuRi\" = r.\"paNtam_kuRi\" JOIN \"qokuqi\" b ON b.\"qokuqi_kuRi\" = r.\"qokuqi_kuRi\" JOIN \"marunquccIttu\" \"cIttu\" ON \"cIttu\".\"marunquccIttu_kuRi\" = r.\"marunquccIttu_kuRi\" WHERE r.\"kuqqakY_kuRi\" = $1 AND r.\"niRuvaZam_kuRi\" = $2 AND r.\"uLLitta_nAL\" BETWEEN $3::text::date AND $4::text::date ORDER BY r.\"uLLitta_nAL\", r.\"paqivu_kuRi\" LIMIT $5",
+              [payaZar["kuqqakY_kuRi"], payaZar["niRuvaZam_kuRi"], மதிப்பு(kA_).muqal, மதிப்பு(kA_).varY, மதிப்பு(va_)], pa_;
+    தளம்_வினா "SELECT count(*) AS n FROM \"attavaNY_paqivEtu_paqivu\" r WHERE r.\"kuqqakY_kuRi\" = $1 AND r.\"niRuvaZam_kuRi\" = $2 AND r.\"uLLitta_nAL\" BETWEEN $3::text::date AND $4::text::date",
+              [payaZar["kuqqakY_kuRi"], payaZar["niRuvaZam_kuRi"], மதிப்பு(kA_).muqal, மதிப்பு(kA_).varY], e_;
+    திரும்பு { nilYk_kuRi: 200, vitY_utal: { muqal: மதிப்பு(kA_).muqal, varY: மதிப்பு(kA_).varY, nirYkaL: pa_, moqqam: e_[0].n, vettappattaqu: (e_[0].n > நீளம்(pa_)) } };
+}
+
+// __── the transaction ────────────────────────────────────────────────────────__
+
+// __aRikkY_uruvAkku(பயனர், வினா, வகை_) — one read-only snapshot; always ROLLBACK (nothing was written, so nothing is kept either way)__
+// __வகை_: "expiring", "stock_valuation", "trial_balance", "income_statement", "balance_sheet" or "schedule_register".__
+செயல் aRikkY_uruvAkku(payaZar, viZA, vakY_) {
+    (இல்லை (வகை(viZA) == "a record")) எனில் { திரும்பு vitY_pizY(400, "வினா செல்லாதது  (the query string is not valid)"); }
+    kaLam_patikka_qotawku(payaZar["kuqqakY_kuRi"], payaZar["niRuvaZam_kuRi"]);
+    vitY = vitY_pizY(500, "தெரியாத அறிக்கை  (unknown report)");
+    (vakY_ == "kAlAvaqiyAkum") எனில் { vitY = a_kAlAvaqi(payaZar, viZA); }
+    (vakY_ == "carakku_maqippItu") எனில் { vitY = a_carakku_maqippu(payaZar, viZA); }
+    (vakY_ == "cOqaZY_iruppu") எனில் { vitY = a_iruppAyvu(payaZar, viZA); }
+    (vakY_ == "varumAZam_kURRu") எனில் { vitY = a_varumAZam(payaZar, viZA); }
+    (vakY_ == "iruppu_qAL") எனில் { vitY = a_iruppunilY(payaZar, viZA); }
+    (vakY_ == "attavaNY_paqivEtu") எனில் { vitY = a_paqivEtu(payaZar, viZA); }
+    kaLam_qirumpu();
+    திரும்பு vitY;
+}

@@ -1,0 +1,327 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Isha Maruff and Esan Maruff
+// __vaNikam/vaNikam_viRpaZY.qmz — the retail sale: read, decide, persist, reply (no routes in this file)__
+// விற்பனை — கோரிக்கையிலிருந்து பதிவு வரை
+//
+// __The route block lives in vaNikam_cEvY.qmz. It cannot be imported by a test under --vm, so everything that can be__
+// __tested lives HERE and the route file only calls viRpaZY_uruvAkku.__
+// __Order of work: validate the request, apply every rule (nUlakam), and ONLY THEN write. Every refusal therefore happens__
+// __before the first row is written. All writes are in the caller's transaction (viRpaZY_uruvAkku opens and closes it).__
+// __Prices, tax rates and account codes come from the DATABASE, never from the request.__
+
+இறக்கு "nUlakam/atiqqaLam/atiqqaLam.qmz";
+இறக்கு "nUlakam/carakku/qokuqi.qmz";
+இறக்கு "nUlakam/marunqakam/viqikaL.qmz";
+இறக்கு "nUlakam/vaNikam/vilY.qmz";
+இறக்கு "nUlakam/kaNakkiyal/viRpaZY_paqivu.qmz";
+இறக்கு "nUlakam/kaNakkiyal/pErEtu.qmz";
+இறக்கு "../atiqqaLam/atiqqaLam_kaLam.qmz";
+இறக்கு "../kaNakku/kaNakku_kaLam.qmz";
+
+// __இன்றைய_நாள்_பெறு(பயனர்) — today's date, or the one a test or the demo loader put in the user record__
+// __only code that builds the user record itself can set it: a token cannot carry it, so a client cannot choose the date.__
+செயல் iZRYya_nAL_peRu(payaZar) {
+    திரும்பு புலம்_அல்லது(payaZar, "iZRYya_nAL", இன்று());
+}
+
+// __vitY_pizY(நிலைக்_குறி, செய்தி) — one error shape: a stable status and a bilingual message__
+செயல் vitY_pizY(kuRi_maqippu, ceyqi) { திரும்பு { nilYk_kuRi: kuRi_maqippu, vitY_utal: { pizY: ceyqi } }; }
+
+// __awkIkAram(அனுமதிச்_சீட்டு) — the signed-in user from a bearer token, or a refusal that is already a reply__
+செயல் awkIkAram(aZumaqic_cIttu) {
+    urY_ = சொல்லாக்கு(aZumaqic_cIttu);
+    (இல்லை qotawkukiRaqA(urY_, "Bearer ")) எனில் { திரும்பு தவறு(vitY_pizY(401, "உள்நுழைய வேண்டும்  (sign in first)")); }
+    urimYkaL_ = சீட்டு_சரிபார்(quNtu(urY_, 7, நீளம்(urY_) - 7));
+    (தவறா(urimYkaL_)) எனில் { திரும்பு தவறு(vitY_pizY(401, "சீட்டு செல்லாது  (the token is not valid)")); }
+    patiqqaqu = ஜேசான்_படி(மதிப்பு(urimYkaL_));
+    (தவறா(patiqqaqu)) எனில் { திரும்பு தவறு(vitY_pizY(401, "சீட்டு செல்லாது  (the token is not valid)")); }
+    // __a signed token can still lack a claim or carry the wrong type: the handlers index these fields, so they are checked here.__
+    (இல்லை (வகை(மதிப்பு(patiqqaqu)) == "a record")) எனில் { திரும்பு தவறு(vitY_pizY(401, "சீட்டு செல்லாது  (the token is not valid)")); }
+    ஒவ்வொரு peyar_ இல் ["kuqqakY_kuRi", "niRuvaZam_kuRi", "payaZar_kuRi"] {
+        (இல்லை atiqqaLam_muzu_eNNA(புலம்_அல்லது(மதிப்பு(patiqqaqu), peyar_, இன்மை))) எனில் { திரும்பு தவறு(vitY_pizY(401, "சீட்டில் " & peyar_ & " இல்லை  (the token lacks " & peyar_ & ")")); }
+    }
+    திரும்பு சரி(மதிப்பு(patiqqaqu));
+}
+
+// __── request ────────────────────────────────────────────────────────────────__
+
+// __viR_cIttu_caripAr(சீட்டு_) — the shape of the prescription in a request: text where text is wanted, a real date, a list of ids__
+செயல் viR_cIttu_caripAr(cIttu_) {
+    (இல்லை (வகை(cIttu_) == "a record")) எனில் { திரும்பு தவறு("prescription ஒரு பதிவாக இருக்க வேண்டும்  (prescription must be an object)"); }
+    ஒவ்வொரு peyar_ இல் ["maruqquvar_peyar", "maruqquvar_paqiveN", "nOyALi_peyar"] {
+        (இல்லை atiqqaLam_urYyA(புலம்_அல்லது(cIttu_, peyar_, இன்மை))) எனில் { திரும்பு தவறு("prescription." & peyar_ & " உரையாக இருக்க வேண்டும்  (must be text)"); }
+    }
+    (இல்லை atiqqaLam_nAL_cariyA(புலம்_அல்லது(cIttu_, "vazawkiya_nAL", இன்மை))) எனில் { திரும்பு தவறு("prescription.issued_on YYYY-MM-DD நாளாக இருக்க வேண்டும்  (must be a date)"); }
+    (இல்லை (வகை(புலம்_அல்லது(cIttu_, "paNtam_kuRikaL", இன்மை)) == "an array")) எனில் { திரும்பு தவறு("prescription.product_ids பட்டியலாக இருக்க வேண்டும்  (must be a list)"); }
+    திரும்பு சரி(மெய்);
+}
+
+// __viR_kOrikkY_caripAr(கோரல்) — சரி(மெய்) or தவறு(message). Shape and TYPES only; business rules are nUlakam's.__
+// __a request may put any JSON in any field and arithmetic on the wrong type stops the program, so every field is typed first.__
+செயல் viR_kOrikkY_caripAr(kOral) {
+    (இல்லை (வகை(kOral) == "a record")) எனில் { திரும்பு தவறு("கோரிக்கை ஒரு பதிவாக இருக்க வேண்டும்  (the request must be an object)"); }
+    varikaL_ = புலம்_அல்லது(kOral, "varikaL", இன்மை);
+    (இல்லை (வகை(varikaL_) == "an array")) எனில் { திரும்பு தவறு("lines பட்டியலாக இருக்க வேண்டும்  (lines must be a list)"); }
+    (நீளம்(varikaL_) == 0) எனில் { திரும்பு தவறு("குறைந்தது ஒரு வரி வேண்டும்  (at least one line is required)"); }
+    pArqqavY = [];
+    ஒவ்வொரு oru_vari_ இல் varikaL_ {
+        (இல்லை (வகை(oru_vari_) == "a record")) எனில் { திரும்பு தவறு("ஒவ்வொரு வரியும் பதிவு  (each line must be an object)"); }
+        kuRi_ = புலம்_அல்லது(oru_vari_, "paNtam_kuRi", இன்மை);
+        aLavu_ = புலம்_அல்லது(oru_vari_, "aLavu", இன்மை);
+        (இல்லை atiqqaLam_muzu_eNNA(kuRi_)) எனில் { திரும்பு தவறு("product_id முழு எண்  (product_id must be a whole number)"); }
+        (இல்லை atiqqaLam_muzu_eNNA(aLavu_)) எனில் { திரும்பு தவறு("quantity முழு எண்ணாகவும் 0-க்கு மேலும் இருக்க வேண்டும்  (quantity must be a whole number above zero)"); }
+        (aLavu_ <= 0) எனில் { திரும்பு தவறு("quantity முழு எண்ணாகவும் 0-க்கு மேலும் இருக்க வேண்டும்  (quantity must be a whole number above zero)"); }
+        qaLLupati_ = புலம்_அல்லது(oru_vari_, "qaLLupati_caqavIqam", 0);
+        (இல்லை atiqqaLam_eNNA(qaLLupati_)) எனில் { திரும்பு தவறு("discount_pct எண்  (discount_pct must be a number)"); }
+        ஒவ்வொரு oZRu_ இல் pArqqavY { (oZRu_ == kuRi_) எனில் { திரும்பு தவறு("ஒரு பொருள் ஒரு வரியில் மட்டும்  (each product once per invoice)"); } }
+        pArqqavY = இணை(pArqqavY, kuRi_);
+    }
+    muRY_ = புலம்_அல்லது(kOral, "celuqqal", "cash");
+    (இல்லை (muRY_ == "cash" அல்லது muRY_ == "upi" அல்லது muRY_ == "card")) எனில் { திரும்பு தவறு("payment: cash, upi அல்லது card  (payment must be cash, upi or card)"); }
+    qiRavu_ = புலம்_அல்லது(kOral, "maRumuyaRciq_qiRavu", இன்மை);
+    (இல்லை (qiRavu_ == இன்மை)) எனில் {
+        (இல்லை atiqqaLam_urYyA(qiRavu_)) எனில் { திரும்பு தவறு("idempotency_key உரை  (idempotency_key must be text)"); }
+        (நீளம்(qiRavu_) > 100) எனில் { திரும்பு தவறு("idempotency_key மிக நீளம்  (idempotency_key is too long)"); }
+    }
+    vA_ = புலம்_அல்லது(kOral, "vAtikkYyALar_kuRi", இன்மை);
+    (இல்லை (vA_ == இன்மை)) எனில் { (இல்லை atiqqaLam_muzu_eNNA(vA_)) எனில் { திரும்பு தவறு("customer_id முழு எண்  (customer_id must be a whole number)"); } }
+    ca_ = புலம்_அல்லது(kOral, "marunquccIttu", இன்மை);
+    (இல்லை (ca_ == இன்மை)) எனில் { திரும்பு viR_cIttu_caripAr(ca_); }
+    திரும்பு சரி(மெய்);
+}
+
+// __viR_cIttu_Akku(கோரல்) — the request's prescription mapped to the shape marunqakam expects, or இன்மை__
+செயல் viR_cIttu_Akku(kOral) {
+    ca_ = புலம்_அல்லது(kOral, "marunquccIttu", இன்மை);
+    (ca_ == இன்மை) எனில் { திரும்பு இன்மை; }
+    திரும்பு { maruqquvar: புலம்_அல்லது(ca_, "maruqquvar_peyar", ""), maruqquvar_paqivu_eN: புலம்_அல்லது(ca_, "maruqquvar_paqiveN", ""),
+               nOyALi: புலம்_அல்லது(ca_, "nOyALi_peyar", ""), nAL: புலம்_அல்லது(ca_, "vazawkiya_nAL", "1900-01-01"),
+               mukavari: புலம்_அல்லது(ca_, "nOyALi_mukavari", ""), marunqukaL: புலம்_அல்லது(ca_, "paNtam_kuRikaL", []) };
+}
+
+// __── settings ───────────────────────────────────────────────────────────────__
+
+// __viR_amYvu_kAN(வரிசைகள், பெயர்) — the LAST matching setting (rows arrive tenant-wide first, company-specific after)__
+செயல் viR_amYvu_kAN(varicYkaL, peyar_) {
+    kaNtaqu = இன்மை;
+    ஒவ்வொரு oZRu இல் varicYkaL { (oZRu.amYvu_qiRavu == peyar_) எனில் { kaNtaqu = oZRu.amYvu_peRumaqi; } }
+    திரும்பு kaNtaqu;
+}
+
+// __viR_kaNakkukaL(குத்தகை, நிறுவனம்) — the chart of accounts the sale posts to, from the `setting` table (keys account.*).__
+// __A missing key is an ERROR that names it: a sale is never posted to a guessed account.__
+செயல் viR_kaNakkukaL(kuqqakY, niRuvaZam) {
+    தளம்_வினா "SELECT \"qiRavu\" AS \"amYvu_qiRavu\", \"peRumaqi\" AS \"amYvu_peRumaqi\" FROM \"amYvu\" WHERE \"kuqqakY_kuRi\" = $1 AND (\"niRuvaZam_kuRi\" = $2 OR \"niRuvaZam_kuRi\" IS NULL) AND \"qiRavu\" LIKE 'kaNakku.%' ORDER BY \"niRuvaZam_kuRi\" ASC NULLS FIRST",
+              [kuqqakY, niRuvaZam], va_;
+    qEvY_ = ["rokkam", "vawki", "viRpaZY", "veLiyIttu_cijiesti", "veLiyIttu_esjiesti", "veLiyIttu_Yjiesti", "muzumYyAkkam", "viRpaZYccelavu", "carakku"];
+    illAqavY = "";
+    ஒவ்வொரு oru_peyar இல் qEvY_ {
+        (viR_amYvu_kAN(va_, "kaNakku." & oru_peyar) == இன்மை) எனில் { illAqavY = illAqavY & " account." & oru_peyar; }
+    }
+    (இல்லை (illAqavY == "")) எனில் { திரும்பு தவறு("கணக்கு அமைவு இல்லை:" & illAqavY & "  (account settings missing)"); }
+    திரும்பு சரி({ paNam: viR_amYvu_kAN(va_, "kaNakku.rokkam"), vawki: viR_amYvu_kAN(va_, "kaNakku.vawki"),
+                   varuvAy: viR_amYvu_kAN(va_, "kaNakku.viRpaZY"), maqqi: viR_amYvu_kAN(va_, "kaNakku.veLiyIttu_cijiesti"),
+                   mAnilam: viR_amYvu_kAN(va_, "kaNakku.veLiyIttu_esjiesti"), oruwku: viR_amYvu_kAN(va_, "kaNakku.veLiyIttu_Yjiesti"),
+                   muzumY_kaNakku: viR_amYvu_kAN(va_, "kaNakku.muzumYyAkkam"), celavu_kaNakku: viR_amYvu_kAN(va_, "kaNakku.viRpaZYccelavu"),
+                   carakku: viR_amYvu_kAN(va_, "kaNakku.carakku") });
+}
+
+// __── rules: one request line becomes priced picks ───────────────────────────__
+
+// __qokuqiyYk_kAN(தொகுதிகள், குறி) — plumbing: the batch row with this id (no rule)__
+செயல் qokuqiyYk_kAN(qokuqikaL, kuRi_maqippu) {
+    ஒவ்வொரு oZRu இல் qokuqikaL { (oZRu.kuRi == kuRi_maqippu) எனில் { திரும்பு oZRu; } }
+    திரும்பு இன்மை;
+}
+
+// __viR_vari_qayAr(...) — சரி({தேர்வுகள், பதிவேடு, சீட்டு_பயன்பாடு}) for one request line, or தவறு(a reply).__
+// __Locks the product's batch rows (FOR UPDATE) so two sales cannot take the same stock; applies FEFO, the schedule rule,__
+// __the tax rate in force today, pricing, and the weighted-average cost of what is taken.__
+செயல் viR_vari_qayAr(kuqqakY, niRuvaZam, oru_kOrikkY, uL_mAnilam, kitawku, attavaNYkaL_, cIttu_, iZRu_nAL, ni) {
+    தளம்_வினா "SELECT p.\"paNtam_kuRi\", p.\"eceseZ\", d.\"attavaNY_kuRiccol\" FROM \"paNtam\" p LEFT JOIN \"marunqu\" d ON d.\"paNtam_kuRi\" = p.\"paNtam_kuRi\" WHERE p.\"paNtam_kuRi\" = $1 AND p.\"kuqqakY_kuRi\" = $2 AND p.\"niRuvaZam_kuRi\" = $3 AND NOT p.\"kAppakamAZaqu\"",
+              [oru_kOrikkY["paNtam_kuRi"], kuqqakY, niRuvaZam], po;
+    (நீளம்(po) == 0) எனில் { திரும்பு தவறு(vitY_pizY(404, "பொருள் இல்லை  (unknown product)")); }
+    (po[0].eceseZ == இன்மை) எனில் { திரும்பு தவறு(vitY_pizY(422, "பொருளுக்கு HSN இல்லை  (the product has no HSN)")); }
+    தளம்_வினா "SELECT \"vIqam_urY\" FROM \"varivIqam\" WHERE \"kuqqakY_kuRi\" = $1 AND \"eceseZ\" = $2 AND \"natYmuRY_muqal\" <= $3::text::date AND (\"natYmuRY_varY\" IS NULL OR \"natYmuRY_varY\" >= $4::text::date) ORDER BY \"natYmuRY_muqal\" DESC LIMIT 1",
+              [kuqqakY, po[0].eceseZ, iZRu_nAL, iZRu_nAL], vI;
+    // __No rate is seeded and none is assumed: refuse rather than sell at zero tax (open question Q6).__
+    (நீளம்(vI) == 0) எனில் { திரும்பு தவறு(vitY_pizY(422, "இந்தப் பொருளுக்கு வரி வீதம் இல்லை  (no tax rate for this product)")); }
+    தளம்_வினா "SELECT b.\"qokuqi_kuRi\" AS \"kuRi\", b.\"lAt_eN\" AS \"lAt\", to_char(b.\"kAlAvaqi_nAL\", 'YYYY-MM-DD') AS \"kAlAvaqi\", q.\"kYyiruppu\" AS \"aLavu\", b.\"emArpi\" AS \"emArpi\", b.\"koLmuqal_vIqam\" AS \"vAwku_vilY\" FROM \"qokuqi\" b JOIN \"carakkiruppu_nilY\" q ON q.\"qokuqi_kuRi\" = b.\"qokuqi_kuRi\" WHERE b.\"paNtam_kuRi\" = $1 AND b.\"kuqqakY_kuRi\" = $2 AND b.\"niRuvaZam_kuRi\" = $3 AND q.\"kitawku_kuRi\" = $4 AND q.\"kYyiruppu\" > 0 FOR UPDATE OF b",
+              [oru_kOrikkY["paNtam_kuRi"], kuqqakY, niRuvaZam, kitawku], qo;
+    etu = carakku_muqalil_kAlAvaqi_etu(qo, oru_kOrikkY["aLavu"], iZRu_nAL, ni.viRpaZYk_kuRYnqapatca_nAtkaL);
+    (தவறா(etu)) எனில் { திரும்பு தவறு(vitY_pizY(409, "போதிய இருப்பு இல்லை அல்லது காலாவதி  (insufficient sellable stock)")); }
+
+    qokuppu_ = புலம்_அல்லது(po[0], "attavaNY_kuRiccol", "");
+    (qokuppu_ == இன்மை) எனில் { qokuppu_ = ""; }
+    aZumaqi = marunqakam_viRpaZY_aZumaqi(attavaNYkaL_, qokuppu_, oru_kOrikkY["paNtam_kuRi"], cIttu_, iZRu_nAL, ni.marunquccIttu_cellupati_nAtkaL);
+    (தவறா(aZumaqi)) எனில் { திரும்பு தவறு(vitY_pizY(422, "மருந்துச் சீட்டு விதி மீறல்  (prescription rule not met)")); }
+
+    qaLLupati_ = புலம்_அல்லது(oru_kOrikkY, "qaLLupati_caqavIqam", 0);
+    qErvukaL = [];
+    ஒவ்வொரு Or_etuppu இல் மதிப்பு(etu) {
+        தளம்_வினா "SELECT \"peRumaqi\", \"kYyiruppu\" FROM \"carakkiruppu_nilY\" WHERE \"qokuqi_kuRi\" = $1 AND \"kitawku_kuRi\" = $2", [Or_etuppu.kuRi, kitawku], ni2;
+        celavu = carakku_maqippu_etu(Or_etuppu.aLavu, ni2[0].kYyiruppu, ni2[0].peRumaqi);
+        (தவறா(celavu)) எனில் { திரும்பு தவறு(vitY_pizY(409, "செலவு கணக்கிட முடியவில்லை  (could not cost the stock)")); }
+        vilY_ = vaNikam_vari_Akku(qokuqiyYk_kAN(qo, Or_etuppu.kuRi).emArpi, Or_etuppu.aLavu, qaLLupati_,
+                                 மதிப்பு(எண்ணாக்கு(vI[0].vIqam_urY)), uL_mAnilam, மதிப்பு(celavu));
+        (தவறா(vilY_)) எனில் { திரும்பு தவறு(vitY_pizY(422, "விலை கணக்கிட முடியவில்லை  (could not price the line)")); }
+        qErvukaL = இணை(qErvukaL, { paNtam_kuRi: oru_kOrikkY["paNtam_kuRi"], qokuqi_kuRi: Or_etuppu.kuRi, lAt: Or_etuppu.lAt,
+                                    aLavu: Or_etuppu.aLavu, emArpi: qokuqiyYk_kAN(qo, Or_etuppu.kuRi).emArpi,
+                                    qaLLupati_urY: "" & qaLLupati_, vIqam_urY: vI[0].vIqam_urY, vilY: மதிப்பு(vilY_) });
+    }
+    திரும்பு சரி({ qErvukaL: qErvukaL, paqivEtu: மதிப்பு(aZumaqi).paqivEtu, cIttu_payaZpAtu: மதிப்பு(aZumaqi).cIttu_payaZpAtu });
+}
+
+// __── persistence: the rows of one confirmed sale ────────────────────────────__
+
+// __viR_muZpE(குத்தகை, நிறுவனம், திறவு_) — the stored result of an earlier request with this idempotency key, or இன்மை__
+// __a retried request must not sell twice; the UNIQUE constraint on the invoice is the backstop.__
+செயல் viR_muZpE(kuqqakY, niRuvaZam, qiRavu_) {
+    தளம்_வினா "SELECT \"vilYppattiyal_kuRi\", \"AvaNa_eN\", \"celuqqavENtiyaqu\", \"muzumYyAkkam\", \"variqqokY_maqqiya\", \"variqqokY_mAnilam\", \"variqqokY_oruwkiNYnqa\" FROM \"viRpaZY_vilYppattiyal\" WHERE \"kuqqakY_kuRi\" = $1 AND \"niRuvaZam_kuRi\" = $2 AND \"maRumuyaRciq_qiRavu\" = $3",
+              [kuqqakY, niRuvaZam, qiRavu_], mu;
+    (நீளம்(mu) == 0) எனில் { திரும்பு இன்மை; }
+    தளம்_வினா "SELECT \"paNtam_kuRi\", \"qokuqi_kuRi\", \"aLavu\" FROM \"viRpaZY_vilYppattiyal_varicY\" WHERE \"vilYppattiyal_kuRi\" = $1 ORDER BY \"varicY_kuRi\"", [mu[0].vilYppattiyal_kuRi], pa;
+    திரும்பு { nilYk_kuRi: 200, vitY_utal: { vilYppattiyal_kuRi: mu[0].vilYppattiyal_kuRi, AvaNa_eN: mu[0].AvaNa_eN, celuqqavENtiyaqu: mu[0].celuqqavENtiyaqu, muzumYyAkkam: mu[0].muzumYyAkkam,
+                                              variqqokY: mu[0].variqqokY_maqqiya + mu[0].variqqokY_mAnilam + mu[0].variqqokY_oruwkiNYnqa, variqqokY_maqqiya: mu[0].variqqokY_maqqiya,
+                                              variqqokY_mAnilam: mu[0].variqqokY_mAnilam, variqqokY_oruwkiNYnqa: mu[0].variqqokY_oruwkiNYnqa, etuppukaL: pa, maRupatiyum: மெய் } };
+}
+
+// __viR_cIttu_ezuqu(...) — the prescription row and the products it was used for; returns its id__
+செயல் viR_cIttu_ezuqu(kuqqakY, niRuvaZam, cIttu_, poruL_kuRikaL) {
+    தளம்_வினா "INSERT INTO \"marunquccIttu\" (\"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"maruqquvar_peyar\", \"maruqquvar_paqiveN\", \"nOyALi_peyar\", \"nOyALi_mukavari\", \"vazawkiya_nAL\") VALUES ($1, $2, $3, $4, $5, $6, $7::text::date) RETURNING \"marunquccIttu_kuRi\"",
+              [kuqqakY, niRuvaZam, cIttu_.maruqquvar, cIttu_.maruqquvar_paqivu_eN, cIttu_.nOyALi, cIttu_.mukavari, cIttu_.nAL], ca;
+    ஒவ்வொரு oru_kuRi இல் poruL_kuRikaL {
+        தளம்_செய் "INSERT INTO \"marunquccIttu_porutkURu\" (\"marunquccIttu_kuRi\", \"paNtam_kuRi\") VALUES ($1, $2)", [ca[0].marunquccIttu_kuRi, oru_kuRi];
+    }
+    திரும்பு ca[0].marunquccIttu_kuRi;
+}
+
+// __viR_ezuqu(...) — invoice, lines, stock moves, register entries, journal, tender and audit row. Returns the invoice id.__
+செயல் viR_ezuqu(kuqqakY, niRuvaZam, payaZar_kuRi, iZRu_nAL, uL_mAnilam, kitawku, eN_, AvaNam, qErvukaL, paqivEtu_qEvY, cIttu_kuRi, vAtikkYyALar, qiRavu_, muRY_, kaNakkukaL) {
+    தளம்_வினா "INSERT INTO \"viRpaZY_vilYppattiyal\" (\"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"AvaNa_eN\", \"vilYppattiyalitta_nAL\", \"vAtikkYyALar_kuRi\", \"marunquccIttu_kuRi\", \"uL_mAnilam\", \"varikaL_moqqam\", \"atippatY\", \"variqqokY_maqqiya\", \"variqqokY_mAnilam\", \"variqqokY_oruwkiNYnqa\", \"muzumYyAkkam\", \"celuqqavENtiyaqu\", \"celavu\", \"maRumuyaRciq_qiRavu\", \"nilYmY\") VALUES ($1, $2, $3, $4::text::date, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, 'confirmed') RETURNING \"vilYppattiyal_kuRi\"",
+              [kuqqakY, niRuvaZam, eN_, iZRu_nAL, vAtikkYyALar, cIttu_kuRi, uL_mAnilam, AvaNam.varikaL_moqqam, AvaNam.atippatY, AvaNam.maqqi, AvaNam.mAnilam,
+               AvaNam.oruwku, AvaNam.cuRRu_vERupAtu, AvaNam.celuqqa_vENtiyaqu, AvaNam.celavu, qiRavu_], i;
+    iZvAys = i[0].vilYppattiyal_kuRi;
+    ஒவ்வொரு oru_qErvu இல் qErvukaL {
+        தளம்_செய் "INSERT INTO \"viRpaZY_vilYppattiyal_varicY\" (\"vilYppattiyal_kuRi\", \"qokuqi_kuRi\", \"paNtam_kuRi\", \"aLavu\", \"emArpi\", \"qaLLupati_caqavIqam_urY\", \"variqqokY_vIqam_urY\", \"celuqqavENtiyaqu\", \"atippatY\", \"variqqokY\", \"celavu\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
+                  [iZvAys, oru_qErvu.qokuqi_kuRi, oru_qErvu.paNtam_kuRi, oru_qErvu.aLavu, oru_qErvu.emArpi, oru_qErvu.qaLLupati_urY, oru_qErvu.vIqam_urY,
+                   oru_qErvu.vilY.moqqam, oru_qErvu.vilY.atippatY, oru_qErvu.vilY.vari, oru_qErvu.vilY.celavu];
+        // __stock leaves: a signed move at the weighted-average cost of what was taken; the quant view follows by itself.__
+        தளம்_செய் "INSERT INTO \"carakku_nakarvu\" (\"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"kitawku_kuRi\", \"qokuqi_kuRi\", \"paNtam_kuRi\", \"iZam\", \"aLavu\", \"peRumaqi\", \"mUlam_vakYmY\", \"mUlam_kuRi\", \"nakarnqa_nAL\") VALUES ($1, $2, $3, $4, $5, 'sale', $6, $7, 'viRpaZY_vilYppattiyal', $8, $9::text::date)",
+                  [kuqqakY, niRuvaZam, kitawku, oru_qErvu.qokuqi_kuRi, oru_qErvu.paNtam_kuRi, 0 - oru_qErvu.aLavu, 0 - oru_qErvu.vilY.celavu, iZvAys, iZRu_nAL];
+    }
+    ஒவ்வொரு Or_paqivu இல் paqivEtu_qEvY {
+        தளம்_செய் "INSERT INTO \"attavaNY_paqivEtu_paqivu\" (\"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"vilYppattiyal_kuRi\", \"marunquccIttu_kuRi\", \"paNtam_kuRi\", \"qokuqi_kuRi\", \"aLavu\", \"uLLitta_nAL\") VALUES ($1, $2, $3, $4, $5, $6, $7, $8::text::date)",
+                  [kuqqakY, niRuvaZam, iZvAys, cIttu_kuRi, Or_paqivu.paNtam_kuRi, Or_paqivu.qokuqi_kuRi, Or_paqivu.aLavu, iZRu_nAL];
+    }
+    // __the journal comes from nUlakam; the database checks it again (balance, immutability, closed period).__
+    kaNakku_ = kaNakkukaL.paNam;
+    (இல்லை (muRY_ == "cash")) எனில் { kaNakku_ = kaNakkukaL.vawki; }
+    parivarqqaZY_ = kaNakkiyal_viRpaZY_paqivu(eN_, iZRu_nAL, AvaNam, kaNakku_, { varuvAy: kaNakkukaL.varuvAy, maqqi: kaNakkukaL.maqqi, mAnilam: kaNakkukaL.mAnilam, oruwku: kaNakkukaL.oruwku,
+                                                                        muzumY_kaNakku: kaNakkukaL.muzumY_kaNakku, celavu_kaNakku: kaNakkukaL.celavu_kaNakku, carakku: kaNakkukaL.carakku });
+    (தவறா(parivarqqaZY_)) எனில் { திரும்பு தவறு("பதிவு சமநிலையில் இல்லை  (the entry does not balance)"); }
+    ja_ = kaNakku_paqi(kuqqakY, niRuvaZam, payaZar_kuRi, மதிப்பு(parivarqqaZY_), "viRpaZY_vilYppattiyal", iZvAys);
+    (தவறா(ja_)) எனில் { திரும்பு ja_; }
+    தளம்_செய் "UPDATE \"viRpaZY_vilYppattiyal\" SET \"nAtkuRippu_kuRi\" = $1 WHERE \"vilYppattiyal_kuRi\" = $2", [மதிப்பு(ja_), iZvAys];
+    தளம்_செய் "INSERT INTO \"viRpaZY_celuqqukY\" (\"vilYppattiyal_kuRi\", \"vazimuRY\", \"qokY\") VALUES ($1, $2, $3)", [iZvAys, muRY_, AvaNam.celuqqa_vENtiyaqu];
+    kaLam_qaNikkY(kuqqakY, niRuvaZam, payaZar_kuRi, "create", "viRpaZY_vilYppattiyal", iZvAys, { AvaNa_eN: eN_, celuqqavENtiyaqu: AvaNam.celuqqa_vENtiyaqu });
+    திரும்பு சரி(iZvAys);
+}
+
+// __── the sale ───────────────────────────────────────────────────────────────__
+
+// __viR_qErvu_kAttu(தேர்வுகள்) — the picks as the client sees them: plain ASCII fields only (decision 0016)__
+செயல் viR_qErvu_kAttu(qErvukaL) {
+    kAtci = [];
+    ஒவ்வொரு oru_qErvu இல் qErvukaL {
+        kAtci = இணை(kAtci, { paNtam_kuRi: oru_qErvu.paNtam_kuRi, qokuqi_kuRi: oru_qErvu.qokuqi_kuRi, lAt: oru_qErvu.lAt, aLavu: oru_qErvu.aLavu,
+                              emArpi: oru_qErvu.emArpi, celuqqavENtiyaqu: oru_qErvu.vilY.moqqam, atippatY: oru_qErvu.vilY.atippatY, variqqokY: oru_qErvu.vilY.vari });
+    }
+    திரும்பு kAtci;
+}
+
+// __viR_cey(பயனர், கோரல்) — everything, inside the caller's transaction; returns {நிலைக்_குறி, விடை_உடல்}.__
+// __Nothing is written until every line has passed every rule, so a refusal leaves no row behind.__
+செயல் viR_cey(payaZar, kOral) {
+    kuqqakY = payaZar["kuqqakY_kuRi"];
+    niRuvaZam = payaZar["niRuvaZam_kuRi"];
+    iZRu_nAL = iZRYya_nAL_peRu(payaZar);
+    cari_ = viR_kOrikkY_caripAr(kOral);
+    (தவறா(cari_)) எனில் { திரும்பு vitY_pizY(400, தவறு_மதிப்பு(cari_)); }
+    qiRavu_ = புலம்_அல்லது(kOral, "maRumuyaRciq_qiRavu", இன்மை);
+    (qiRavu_ == "") எனில் { qiRavu_ = இன்மை; }
+    (இல்லை (qiRavu_ == இன்மை)) எனில் {
+        muZ = viR_muZpE(kuqqakY, niRuvaZam, qiRavu_);
+        (இல்லை (muZ == இன்மை)) எனில் { திரும்பு muZ; }
+    }
+
+    தளம்_வினா "SELECT \"mAnilam_kuRiccol\", \"viRpaZYk_kuRYnqapatca_nAtkaL\", \"marunquccIttu_cellupati_nAtkaL\", \"niqi_qotakkam_mAqam\" FROM \"niRuvaZam\" WHERE \"niRuvaZam_kuRi\" = $1 AND \"kuqqakY_kuRi\" = $2",
+              [niRuvaZam, kuqqakY], ni_varicY;
+    (நீளம்(ni_varicY) == 0) எனில் { திரும்பு vitY_pizY(404, "நிறுவனம் இல்லை  (no such company)"); }
+    ni = ni_varicY[0];
+    // __v1 has one counter warehouse; stock is read from it only (a batch held in two warehouses would be double-counted otherwise).__
+    தளம்_வினா "SELECT \"kitawku_kuRi\" FROM \"kitawku\" WHERE \"kuqqakY_kuRi\" = $1 AND \"niRuvaZam_kuRi\" = $2 ORDER BY \"kitawku_kuRi\" LIMIT 1", [kuqqakY, niRuvaZam], ki;
+    (நீளம்(ki) == 0) எனில் { திரும்பு vitY_pizY(500, "கிடங்கு இல்லை  (no warehouse set up)"); }
+    kaNakkukaL_ = viR_kaNakkukaL(kuqqakY, niRuvaZam);
+    (தவறா(kaNakkukaL_)) எனில் { திரும்பு vitY_pizY(500, தவறு_மதிப்பு(kaNakkukaL_)); }
+
+    // __the customer (optional): a walk-in is inside the state; a named customer decides it by state code.__
+    uL_mAnilam = மெய்;
+    vAtikkYyALar = இன்மை;
+    (இல்லை (புலம்_அல்லது(kOral, "vAtikkYyALar_kuRi", இன்மை) == இன்மை)) எனில் {
+        தளம்_வினா "SELECT \"pawkALi_kuRi\", \"mAnilam_kuRiccol\" FROM \"pawkALi\" WHERE \"pawkALi_kuRi\" = $1 AND \"kuqqakY_kuRi\" = $2 AND \"niRuvaZam_kuRi\" = $3 AND NOT \"kAppakamAZaqu\" AND \"iZam\" IN ('customer','both')",
+                  [kOral["vAtikkYyALar_kuRi"], kuqqakY, niRuvaZam], vA;
+        (நீளம்(vA) == 0) எனில் { திரும்பு vitY_pizY(404, "வாடிக்கையாளர் இல்லை  (unknown customer)"); }
+        vAtikkYyALar = vA[0].pawkALi_kuRi;
+        uL_mAnilam = (vA[0].mAnilam_kuRiccol == ni.mAnilam_kuRiccol);
+    }
+
+    தளம்_வினா "SELECT \"kuRiccol\" AS \"attavaNYk_kuRi\", \"qEvYppatum_marunquccIttu\" AS \"cIttu_vENtum\", \"paqivEtu_qEvY\" AS \"paqivEtu_vENtum\", \"caripArkkappattaqu\" AS \"caripArkkappattaqu\" FROM \"marunqu_attavaNY\" WHERE \"kuqqakY_kuRi\" = $1 AND \"natYmuRY_muqal\" <= $2::text::date ORDER BY \"natYmuRY_muqal\"",
+              [kuqqakY, iZRu_nAL], attavaNYkaL_;
+    cIttu_ = viR_cIttu_Akku(kOral);
+
+    qErvukaL = [];
+    varikaL = [];
+    paqivEtu_qEvY = [];
+    cIttu_poruLkaL = [];
+    ஒவ்வொரு oru_kOrikkY இல் kOral["varikaL"] {
+        va = viR_vari_qayAr(kuqqakY, niRuvaZam, oru_kOrikkY, uL_mAnilam, ki[0].kitawku_kuRi, attavaNYkaL_, cIttu_, iZRu_nAL, ni);
+        (தவறா(va)) எனில் { திரும்பு தவறு_மதிப்பு(va); }
+        ஒவ்வொரு oru_qErvu இல் மதிப்பு(va).qErvukaL {
+            qErvukaL = இணை(qErvukaL, oru_qErvu);
+            varikaL = இணை(varikaL, oru_qErvu.vilY);
+            (மதிப்பு(va).paqivEtu) எனில் { paqivEtu_qEvY = இணை(paqivEtu_qEvY, oru_qErvu); }
+        }
+        (மதிப்பு(va).paqivEtu அல்லது மதிப்பு(va).cIttu_payaZpAtu) எனில் { cIttu_poruLkaL = இணை(cIttu_poruLkaL, oru_kOrikkY["paNtam_kuRi"]); }
+    }
+    AvaNam = vaNikam_AvaNam_kUttu(varikaL);
+
+    // __the prescription is stored only when a line used it or the register needs it, and a register line cannot exist without one.__
+    cIttu_kuRi = இன்மை;
+    (நீளம்(cIttu_poruLkaL) > 0) எனில் {
+        (cIttu_ == இன்மை) எனில் { திரும்பு vitY_pizY(422, "பதிவேட்டுக்குச் சீட்டு விவரம் வேண்டும்  (the register needs the prescription details)"); }
+        cellumA = marunqakam_cIttu_cellumA(cIttu_, iZRu_nAL, ni.marunquccIttu_cellupati_nAtkaL);
+        (தவறா(cellumA)) எனில் { திரும்பு vitY_pizY(422, "மருந்துச் சீட்டு விதி மீறல்  (prescription rule not met)"); }
+    }
+
+    puqiya_eN = kaLam_atuqqa_eN(kuqqakY, niRuvaZam, "viRpaZY_vilYppattiyal", atiqqaLam_niqiyANtu(iZRu_nAL, ni.niqi_qotakkam_mAqam));
+    (தவறா(puqiya_eN)) எனில் { திரும்பு vitY_pizY(500, "எண் தொடர் இல்லை  (no number series)"); }
+
+    (நீளம்(cIttu_poruLkaL) > 0) எனில் { cIttu_kuRi = viR_cIttu_ezuqu(kuqqakY, niRuvaZam, cIttu_, cIttu_poruLkaL); }
+    ezuqiyaqu = viR_ezuqu(kuqqakY, niRuvaZam, payaZar["payaZar_kuRi"], iZRu_nAL, uL_mAnilam, ki[0].kitawku_kuRi, மதிப்பு(puqiya_eN), AvaNam, qErvukaL, paqivEtu_qEvY,
+                          cIttu_kuRi, vAtikkYyALar, qiRavu_, புலம்_அல்லது(kOral, "celuqqal", "cash"), மதிப்பு(kaNakkukaL_));
+    (தவறா(ezuqiyaqu)) எனில் { திரும்பு vitY_pizY(500, "பதிவு எழுதப்படவில்லை  (the sale could not be recorded)"); }
+    // __the response fields are plain ASCII names (decision 0016): clients and logs may have no Tamil fonts.__
+    திரும்பு { nilYk_kuRi: 200, vitY_utal: { vilYppattiyal_kuRi: மதிப்பு(ezuqiyaqu), AvaNa_eN: மதிப்பு(puqiya_eN), celuqqavENtiyaqu: AvaNam.celuqqa_vENtiyaqu,
+                                              muzumYyAkkam: AvaNam.cuRRu_vERupAtu, variqqokY: AvaNam.vari, variqqokY_maqqiya: AvaNam.maqqi, variqqokY_mAnilam: AvaNam.mAnilam,
+                                              variqqokY_oruwkiNYnqa: AvaNam.oruwku, celavu: AvaNam.celavu, maRupatiyum: பொய், etuppukaL: viR_qErvu_kAttu(qErvukaL) } };
+}
+
+// __viRpaZY_uruvAkku(பயனர், கோரிக்கைத்_தரவு) — one transaction: COMMIT only on a 200, ROLLBACK on any refusal__
+// __(a rolled-back sale also gives its document number back, so numbers stay gapless).__
+செயல் viRpaZY_uruvAkku(payaZar, kOrikkYq_qaravu) {
+    kaLam_parivarqqaZY_qotawku(payaZar["kuqqakY_kuRi"], payaZar["niRuvaZam_kuRi"]);
+    vitY = viR_cey(payaZar, kOrikkYq_qaravu);
+    (vitY.nilYk_kuRi == 200) எனில் { kaLam_muti(); } இன்றேல் { kaLam_qirumpu(); }
+    திரும்பு vitY;
+}
