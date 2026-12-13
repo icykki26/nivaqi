@@ -1,0 +1,12 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later  Copyright (C) 2026 Isha Maruff and Esan Maruff */
+/* Plain CSS with design tokens as variables (decision 0016). No colour is written outside this block. */
+:root { --bg:#f7f8fa; --panel:#ffffff; --ink:#14171c; --muted:#5b6472; --line:#d9dee6; --accent:#0b6b5d; --accent-ink:#ffffff; --warn:#a15c00; --bad:#b3261e; --radius:8px; --gap:12px; }
+@media (prefers-color-scheme: dark) { :root { --bg:#0f1318; --panel:#171c23; --ink:#eef1f5; --muted:#9aa4b2; --line:#2a323d; --accent:#3fb8a5; --accent-ink:#04201b; --warn:#e0a040; --bad:#f2958f; } }
+* { box-sizing: border-box; } body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, "Noto Sans Tamil", sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: var(--gap); } nav { display:flex; gap:var(--gap); padding:var(--gap); border-bottom:1px solid var(--line); background:var(--panel); }
+nav a { color:var(--accent); text-decoration:none; font-weight:600; } h1 { font-size:1.4rem; }
+.card { background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:var(--gap); margin:var(--gap) 0; }
+table { width:100%; border-collapse:collapse; } th, td { text-align:left; padding:8px; border-bottom:1px solid var(--line); } td.num, th.num { text-align:right; font-variant-numeric: tabular-nums; }
+input, select, button { font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:var(--radius); background:var(--panel); color:var(--ink); }
+button { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); cursor:pointer; } button:disabled { opacity:.5; cursor:not-allowed; }
+.err { color:var(--bad); } .warn { color:var(--warn); } .muted { color:var(--muted); }

@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Isha Maruff and Esan Maruff
+// __kaNakku/kaNakku_kaLam.qmz — persistence: write a ledger transaction built by nUlakam into journal and journal_line__
+// பேரேட்டுப் பதிவை எழுதுதல்
+//
+// __No rule here. nUlakam built and balanced the transaction (kaNakkiyal/pErEtu); this maps it to rows. The database then__
+// __enforces balance, immutability and closed periods independently (itam/0002), so a bug in either layer cannot post a__
+// __bad entry. Call it inside kaLam_பரிவர்த்தனை_தொடங்கு ... kaLam_முடி.__
+
+// kaNakku_பதி(குத்தகை, நிறுவனம், பயனர், பரிவர்த்தனை, ஆதார_வகை, ஆதார_குறி)
+// __writes one journal and its lines; account codes are resolved to ids in the same statement, and an unknown code__
+// __inserts nothing for that line, which the balance trigger then refuses. Returns சரி(journal_id) or தவறு.__
+செயல் kaNakku_பதி(குத்தகை, நிறுவனம், பயனர், பரிவர்த்தனை, ஆதார_வகை, ஆதார_குறி) {
+    தளம்_வினா "INSERT INTO journal (tenant_id, company_id, doc_no, posted_on, narration, source_type, source_id, created_by) VALUES ($1, $2, $3, $4::text::date, $5, $6, $7, $8) RETURNING journal_id",
+              [குத்தகை, நிறுவனம், பரிவர்த்தனை.பரிவர்த்தனை_எண், பரிவர்த்தனை.நாள், பரிவர்த்தனை.விவரம், ஆதார_வகை, ஆதார_குறி, பயனர்], ஜ;
+    (நீளம்(ஜ) == 0) எனில் { திரும்பு தவறு("பதிவு எழுதப்படவில்லை  (the journal was not written)"); }
+    ஒவ்வொரு ஒரு_வரிசை இல் பரிவர்த்தனை.வரிசைகள் {
+        தளம்_செய் "INSERT INTO journal_line (journal_id, tenant_id, company_id, account_id, debit, credit) SELECT $1, $2, $3, account_id, $5, $6 FROM account WHERE tenant_id = $2 AND company_id = $3 AND code = $4",
+                  [ஜ[0].journal_id, குத்தகை, நிறுவனம், ஒரு_வரிசை.கணக்கு_குறி, ஒரு_வரிசை.பற்று_தொகை, ஒரு_வரிசை.வரவு_தொகை];
+    }
+    திரும்பு சரி(ஜ[0].journal_id);
+}

@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Isha Maruff and Esan Maruff
+// __atiqqaLam/atiqqaLam_kaLam.qmz — persistence helpers shared by every module (the application side of the kernel)__
+// அடித்தளம் — தளத் துணைச் செயல்கள்
+//
+// __NOT YET RUN against PostgreSQL: none was installed where this was written. It is checked for syntax only.__
+// __Placeholders are $1, $2, ... (the PostgreSQL driver rejects ?, found by running it: open question Q23, closed);__
+// __is one place: the query helper below.__
+// __This file holds NO business rule: it opens the connection, wraps a transaction, and writes the audit row.__
+
+இறக்கு "nUlakam/atiqqaLam/atiqqaLam.qmz";
+
+// kaLam_இணை() — connect using the environment only. The default is obviously wrong in production.
+செயல் kaLam_இணை() {
+    தளம்_இணை போச்குரசீகுல், சூழல்("NIVAQI_DB", "host=localhost dbname=nivaqi user=nivaqi password=CHANGE-ME");
+}
+
+// kaLam_பரிவர்த்தனை_தொடங்கு(குத்தகை, நிறுவனம்) — BEGIN, and tell row-level security who is asking (SET LOCAL).
+// __RLS is a second lock only; the application predicate in atiqqaLam_வினா_ஆக்கு is the authority (open question Q18).__
+செயல் kaLam_பரிவர்த்தனை_தொடங்கு(குத்தகை, நிறுவனம்) {
+    தளம்_செய் "BEGIN", [];
+    தளம்_செய் "SELECT set_config('app.tenant_id', $1, true), set_config('app.company_id', $2, true)", ["" & குத்தகை, "" & நிறுவனம்];
+}
+
+// kaLam_முடி() — COMMIT; kaLam_திரும்பு() — ROLLBACK. These are the only two places these words are written.
+செயல் kaLam_முடி() { தளம்_செய் "COMMIT", []; }
+செயல் kaLam_திரும்பு() { தளம்_செய் "ROLLBACK", []; }
+
+// kaLam_தணிக்கை(குத்தகை, நிறுவனம், பயனர், செயல்_பெயர், பொருள்_வகை, பொருள்_குறி, பிறகு)
+// __one append-only audit row. The "before" image is added by the caller when it has one.__
+செயல் kaLam_தணிக்கை(குத்தகை, நிறுவனம், பயனர், செயல்_பெயர், பொருள்_வகை, பொருள்_குறி, பிறகு) {
+    தளம்_செய் "INSERT INTO audit_log (tenant_id, company_id, user_id, action, entity, entity_id, after_json) VALUES ($1, $2, $3, $4, $5, $6, $7::text::jsonb)",
+              [குத்தகை, நிறுவனம், பயனர், செயல்_பெயர், பொருள்_வகை, பொருள்_குறி, ஜேசான்_ஆக்கு(பிறகு)];
+}
+
+// kaLam_அடுத்த_எண்(குத்தகை, நிறுவனம், ஆவண_வகை, நிதியாண்டு) — a gapless document number.
+// __The row is locked (FOR UPDATE) so two sales cannot take the same number; the format is atiqqaLam_ஆவண_எண்.__
+செயல் kaLam_அடுத்த_எண்(குத்தகை, நிறுவனம், ஆவண_வகை, நிதியாண்டு) {
+    தளம்_வினா "SELECT prefix, next_value FROM doc_sequence WHERE tenant_id = $1 AND company_id = $2 AND doc_type = $3 AND fiscal_year = $4 FOR UPDATE",
+              [குத்தகை, நிறுவனம், ஆவண_வகை, நிதியாண்டு], வரிசை_;
+    (நீளம்(வரிசை_) == 0) எனில் {
+        திரும்பு தவறு("எண் தொடர் அமைக்கப்படவில்லை: " & ஆவண_வகை & "  (no number series set up)");
+    }
+    எண்_வரி = வரிசை_[0];
+    தளம்_செய் "UPDATE doc_sequence SET next_value = next_value + 1 WHERE tenant_id = $1 AND company_id = $2 AND doc_type = $3 AND fiscal_year = $4",
+              [குத்தகை, நிறுவனம், ஆவண_வகை, நிதியாண்டு];
+    திரும்பு atiqqaLam_ஆவண_எண்(எண்_வரி.prefix, நிதியாண்டு, எண்_வரி.next_value);
+}
