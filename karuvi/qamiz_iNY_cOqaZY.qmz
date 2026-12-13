@@ -12,82 +12,82 @@
 இறக்கு "nUlakam/cOqaZY/cOqaZY.qmz";
 இறக்கு "qamiz_iNY.qmz";
 
-செயல் மாதிரி(பெயர்_) { திரும்பு "karuvi/fixtures/qamiz_iNY/" & பெயர்_; }
+செயல் mAqiri(peyar_) { திரும்பு "karuvi/fixtures/qamiz_iNY/" & peyar_; }
 
 // __குறை_உள்ளதா(சிக்கல்_, துண்டு_) — does any problem mention this?__
-// குறை_உள்ளதா(சிக்கல்_, துண்டு_) — எந்தக் குறையிலாவது இது உள்ளதா
-செயல் குறை_உள்ளதா(சிக்கல்_, துண்டு_) {
-    ஒவ்வொரு ஒன்று_ இல் சிக்கல்_ {
-        (கொண்டுள்ளதா(ஒன்று_, துண்டு_)) எனில் { திரும்பு மெய்; }
+// __kuRY_uLLaqA(சிக்கல்_, துண்டு_) — எந்தக் குறையிலாவது இது uLLaqA__
+செயல் kuRY_uLLaqA(cikkal_, quNtu_) {
+    ஒவ்வொரு oZRu_ இல் cikkal_ {
+        (koNtuLLaqA(oZRu_, quNtu_)) எனில் { திரும்பு மெய்; }
     }
     திரும்பு பொய்;
 }
 
-ஓட்டம் = சோதனை_தொடக்கம்("தமிழ் இணை (Tamil twin check)");
+Ottam = cOqaZY_qotakkam("தமிழ் இணை (Tamil twin check)");
 
 // __--- counting structure -----------------------------------------------------__
 // __A # inside a code fence is code, so it is not a heading.__
 
-உரை_ = "# a\n## b\n```\n# not a heading\n```\n| x | y |\n|---|---|\n| 1 | 2 |\n";
-ஓட்டம் = சமம்(ஓட்டம், அமைப்பு_எண்ணிக்கை(உரை_), [2, 3, 2],
+urY_ = "# a\n## b\n```\n# not a heading\n```\n| x | y |\n|---|---|\n| 1 | 2 |\n";
+Ottam = camam(Ottam, amYppu_eNNikkY(urY_), [2, 3, 2],
               "headings, table rows, fences: a # inside a fence is not counted");
-ஓட்டம் = சமம்(ஓட்டம், அமைப்பு_எண்ணிக்கை(""), [0, 0, 0], "an empty file has no structure");
+Ottam = camam(Ottam, amYppu_eNNikkY(""), [0, 0, 0], "an empty file has no structure");
 
 // __--- line endings ---------------------------------------------------------------__
 
-ஓட்டம் = சமம்(ஓட்டம், வரி_முடிவு_சீராக்கு("a\r\nb\r\n"), "a\nb\n", "CRLF becomes LF");
-ஓட்டம் = சமம்(ஓட்டம், வரி_முடிவு_சீராக்கு("a\nb\n"), "a\nb\n", "LF text is left alone");
-ஓட்டம் = சமம்(ஓட்டம், அமைப்பு_எண்ணிக்கை(வரி_முடிவு_சீராக்கு("# a\r\n## b\r\n```\r\n# c\r\n```\r\n| x |\r\n")),
+Ottam = camam(Ottam, vari_mutivu_cIrAkku("a\r\nb\r\n"), "a\nb\n", "CRLF becomes LF");
+Ottam = camam(Ottam, vari_mutivu_cIrAkku("a\nb\n"), "a\nb\n", "LF text is left alone");
+Ottam = camam(Ottam, amYppu_eNNikkY(vari_mutivu_cIrAkku("# a\r\n## b\r\n```\r\n# c\r\n```\r\n| x |\r\n")),
               [2, 1, 2], "structure of CRLF text, once normalised");
 
 // __--- counting Tamil words ----------------------------------------------------__
 
-ஓட்டம் = சமம்(ஓட்டம், தமிழ்ச்_சொற்கள்("இது ஒரு test of தமிழ்"), 3, "words that begin with a Tamil letter");
-ஓட்டம் = சமம்(ஓட்டம், தமிழ்ச்_சொற்கள்("இது\nஒரு"), 2, "a line break separates words");
-ஓட்டம் = சமம்(ஓட்டம், தமிழ்ச்_சொற்கள்("only English words here"), 0, "English is not Tamil");
-ஓட்டம் = சமம்(ஓட்டம், தமிழ்ச்_சொற்கள்("[தமிழ்](README.ta.md)"), 0, "a word that begins with punctuation is not counted");
+Ottam = camam(Ottam, qamizc_coRkaL("இது ஒரு test of தமிழ்"), 3, "words that begin with a Tamil letter");
+Ottam = camam(Ottam, qamizc_coRkaL("இது\nஒரு"), 2, "a line break separates words");
+Ottam = camam(Ottam, qamizc_coRkaL("only English words here"), 0, "English is not Tamil");
+Ottam = camam(Ottam, qamizc_coRkaL("[தமிழ்](README.ta.md)"), 0, "a word that begins with punctuation is not counted");
 
 // __--- the link must be near the top --------------------------------------------__
 
-ஓட்டம் = உறுதிசெய்(ஓட்டம், மேலே_உள்ளதா("a\nb\nsee README.ta.md\n", "README.ta.md"), "a link on line 3 counts");
-தொலைவு_ = "";
-இ_ = 0;
-(இ_ < 14) சுற்று { தொலைவு_ = தொலைவு_ & "x\n"; இ_ = இ_ + 1; }
-ஓட்டம் = உறுதிசெய்(ஓட்டம், இல்லை மேலே_உள்ளதா(தொலைவு_ & "README.ta.md\n", "README.ta.md"),
+Ottam = uRuqicey(Ottam, mElE_uLLaqA("a\nb\nsee README.ta.md\n", "README.ta.md"), "a link on line 3 counts");
+qolYvu_ = "";
+i_ = 0;
+(i_ < 14) சுற்று { qolYvu_ = qolYvu_ & "x\n"; i_ = i_ + 1; }
+Ottam = uRuqicey(Ottam, இல்லை mElE_uLLaqA(qolYvu_ & "README.ta.md\n", "README.ta.md"),
                   "a link on line 15 is too far down");
 
 // __--- which documents are found ---------------------------------------------------__
 // __The ok fixture also holds urY/ARCHITECTURE.md and a node_modules README. Neither__
 // __is listed: urY/ is English only by decision, and node_modules is not ours.__
 
-ஓட்டம் = சமம்(ஓட்டம், ஆவணங்கள்_தேடு(மாதிரி("ok")),
+Ottam = camam(Ottam, AvaNawkaL_qEtu(mAqiri("ok")),
               ["README.md", "README.ta.md", "carakku/README.md", "carakku/README.ta.md"],
               "the documents found, below the top level too, without urY/ or node_modules");
 
 // __--- whole fixtures --------------------------------------------------------------__
 
-நல்லது_ = இணை_சிக்கல்கள்(மாதிரி("ok"));
-ஓட்டம் = உறுதிசெய்(ஓட்டம், நீளம்(நல்லது_) == 0, "ok: no problems, got: " & ஒன்றிணை(நல்லது_, "; "));
+nallaqu_ = iNY_cikkalkaL(mAqiri("ok"));
+Ottam = uRuqicey(Ottam, நீளம்(nallaqu_) == 0, "ok: no problems, got: " & ஒன்றிணை(nallaqu_, "; "));
 
-குறை_ = இணை_சிக்கல்கள்(மாதிரி("missing_twin"));
-ஓட்டம் = சமம்(ஓட்டம், நீளம்(குறை_), 1, "missing_twin: one problem");
-ஓட்டம் = உறுதிசெய்(ஓட்டம், குறை_உள்ளதா(குறை_, "no Tamil twin README.ta.md"), "missing_twin: says the twin is missing");
+kuRY_ = iNY_cikkalkaL(mAqiri("missing_twin"));
+Ottam = camam(Ottam, நீளம்(kuRY_), 1, "missing_twin: one problem");
+Ottam = uRuqicey(Ottam, kuRY_uLLaqA(kuRY_, "no Tamil twin README.ta.md"), "missing_twin: says the twin is missing");
 
-குறை_ = இணை_சிக்கல்கள்(மாதிரி("orphan_tamil"));
-ஓட்டம் = சமம்(ஓட்டம், நீளம்(குறை_), 1, "orphan_tamil: one problem");
-ஓட்டம் = உறுதிசெய்(ஓட்டம், குறை_உள்ளதா(குறை_, "no English file README.md"), "orphan_tamil: says the English file is missing");
+kuRY_ = iNY_cikkalkaL(mAqiri("orphan_tamil"));
+Ottam = camam(Ottam, நீளம்(kuRY_), 1, "orphan_tamil: one problem");
+Ottam = uRuqicey(Ottam, kuRY_uLLaqA(kuRY_, "no English file README.md"), "orphan_tamil: says the English file is missing");
 
-குறை_ = இணை_சிக்கல்கள்(மாதிரி("no_link"));
-ஓட்டம் = சமம்(ஓட்டம், நீளம்(குறை_), 1, "no_link: one problem");
-ஓட்டம் = உறுதிசெய்(ஓட்டம், குறை_உள்ளதா(குறை_, "README.ta.md: does not link to README.md"), "no_link: names the file that lacks the link");
+kuRY_ = iNY_cikkalkaL(mAqiri("no_link"));
+Ottam = camam(Ottam, நீளம்(kuRY_), 1, "no_link: one problem");
+Ottam = uRuqicey(Ottam, kuRY_uLLaqA(kuRY_, "README.ta.md: does not link to README.md"), "no_link: names the file that lacks the link");
 
-குறை_ = இணை_சிக்கல்கள்(மாதிரி("structure"));
-ஓட்டம் = சமம்(ஓட்டம், நீளம்(குறை_), 1, "structure: one problem");
-ஓட்டம் = உறுதிசெய்(ஓட்டம், குறை_உள்ளதா(குறை_, "headings differ, English 3, Tamil 2"), "structure: gives both counts");
+kuRY_ = iNY_cikkalkaL(mAqiri("structure"));
+Ottam = camam(Ottam, நீளம்(kuRY_), 1, "structure: one problem");
+Ottam = uRuqicey(Ottam, kuRY_uLLaqA(kuRY_, "headings differ, English 3, Tamil 2"), "structure: gives both counts");
 
-குறை_ = இணை_சிக்கல்கள்(மாதிரி("not_tamil"));
-ஓட்டம் = சமம்(ஓட்டம், நீளம்(குறை_), 1, "not_tamil: one problem");
-ஓட்டம் = உறுதிசெய்(ஓட்டம், குறை_உள்ளதா(குறை_, "Tamil words"), "not_tamil: says there are too few Tamil words");
+kuRY_ = iNY_cikkalkaL(mAqiri("not_tamil"));
+Ottam = camam(Ottam, நீளம்(kuRY_), 1, "not_tamil: one problem");
+Ottam = uRuqicey(Ottam, kuRY_uLLaqA(kuRY_, "Tamil words"), "not_tamil: says there are too few Tamil words");
 
 // __--- Windows line endings ---------------------------------------------------------__
 // __Git on Windows checks files out with CRLF, and CR LF is one written letter, so__
@@ -95,14 +95,14 @@
 // __on purpose (see .gitattributes). Its Tamil twin has one heading fewer, and that has__
 // __to be found whatever the line endings are.__
 
-குறை_ = இணை_சிக்கல்கள்(மாதிரி("crlf_structure"));
-ஓட்டம் = சமம்(ஓட்டம், நீளம்(குறை_), 1, "crlf_structure: one problem, even with Windows line endings");
-ஓட்டம் = உறுதிசெய்(ஓட்டம், குறை_உள்ளதா(குறை_, "headings differ, English 3, Tamil 2"),
+kuRY_ = iNY_cikkalkaL(mAqiri("crlf_structure"));
+Ottam = camam(Ottam, நீளம்(kuRY_), 1, "crlf_structure: one problem, even with Windows line endings");
+Ottam = uRuqicey(Ottam, kuRY_uLLaqA(kuRY_, "headings differ, English 3, Tamil 2"),
                   "crlf_structure: gives both counts");
 
 // __--- the repository itself ---------------------------------------------------------__
 
-உண்மை_ = இணை_சிக்கல்கள்(".");
-ஓட்டம் = உறுதிசெய்(ஓட்டம், நீளம்(உண்மை_) == 0, "this repository: no problems, got: " & ஒன்றிணை(உண்மை_, "; "));
+uNmY_ = iNY_cikkalkaL(".");
+Ottam = uRuqicey(Ottam, நீளம்(uNmY_) == 0, "this repository: no problems, got: " & ஒன்றிணை(uNmY_, "; "));
 
-சோதனை_முடிவு(ஓட்டம்);
+cOqaZY_mutivu(Ottam);

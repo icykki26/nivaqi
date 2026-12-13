@@ -8,195 +8,195 @@
 
 இறக்கு "nUlakam/cOqaZY/cOqaZY.qmz";
 இறக்கு "../atiqqaLam/atiqqaLam_kaLam.qmz";
-இறக்கு "../vaNikam/vaNikam_vaZi.qmz";
+இறக்கு "../vaNikam/vaNikam_vazi.qmz";
 
-செயல் எண்ணு(கேள்வி, அளவுருக்கள்) {
-    தளம்_வினா கேள்வி, அளவுருக்கள், வ_;
-    திரும்பு வ_[0].n;
+செயல் eNNu(kELvi, aLavurukkaL) {
+    தளம்_வினா kELvi, aLavurukkaL, va_;
+    திரும்பு va_[0].n;
 }
-// வரி_பெயர்(வரிகள், பெயர்) — the amount of the statement line with this name, or 0
-செயல் தொகை_காண்(வரிகள், பெயர்_) {
-    ஒவ்வொரு ஒன்று இல் வரிகள் { (ஒன்று.name == பெயர்_) எனில் { திரும்பு ஒன்று.amount; } }
+// __வரி_பெயர்(வரிகள், பெயர்) — the amount of the statement line with this name, or 0__
+செயல் qokY_kAN(varikaL, peyar_) {
+    ஒவ்வொரு oZRu இல் varikaL { (oZRu.peyar == peyar_) எனில் { திரும்பு oZRu.qokY; } }
     திரும்பு 0;
 }
 
-ஓட்டம் = சோதனை_தொடக்கம்("PostgreSQL — reports");
-kaLam_இணை();
-பயனர் = { tenant_id: 1, company_id: 1, user_id: 1 };
-நல்ல_சீட்டு = சீட்டு_ஆக்கு(ஜேசான்_ஆக்கு({ tenant_id: 1, company_id: 1, user_id: 1 }), 600);
-குறை_சீட்டு = சீட்டு_ஆக்கு(ஜேசான்_ஆக்கு({ tenant_id: 1, company_id: 1 }), 600);
-இன்று_நாள் = இன்று();
+Ottam = cOqaZY_qotakkam("PostgreSQL — reports");
+kaLam_iNY();
+payaZar = { kuqqakY_kuRi: 1, niRuvaZam_kuRi: 1, payaZar_kuRi: 1 };
+nalla_cIttu = சீட்டு_ஆக்கு(ஜேசான்_ஆக்கு({ kuqqakY_kuRi: 1, niRuvaZam_kuRi: 1, payaZar_kuRi: 1, urimYkaL: ["*"] }), 600);
+kuRY_cIttu = சீட்டு_ஆக்கு(ஜேசான்_ஆக்கு({ kuqqakY_kuRi: 1, niRuvaZam_kuRi: 1 }), 600);
+iZRu_nAL = இன்று();
 
 // __--- the front door, with the REAL read-only transaction (run before the test's own transaction opens) -------------------__
-ஓட்டம் = சமம்(ஓட்டம், வழி_படி("", {}, "trial_balance").நிலைக்_குறி, 401, "no token: 401");
-ஓட்டம் = சமம்(ஓட்டம், வழி_படி("Bearer " & குறை_சீட்டு, {}, "trial_balance").நிலைக்_குறி, 401, "a token without user_id: 401");
-முன்_தலை = வழி_படி("Bearer " & நல்ல_சீட்டு, { as_of: இன்று_நாள் }, "trial_balance");
-ஓட்டம் = சமம்(ஓட்டம், முன்_தலை.நிலைக்_குறி, 200, "a signed-in request runs the report in its own read-only snapshot");
-ஓட்டம் = உறுதிசெய்(ஓட்டம், முன்_தலை.விடை_உடல்.balanced, "an empty ledger balances");
-ஓட்டம் = சமம்(ஓட்டம், வழி_படி("Bearer " & நல்ல_சீட்டு, { days: "abc" }, "expiring").நிலைக்_குறி, 400, "a bad query value is a 400 through the front door too");
-ஓட்டம் = சமம்(ஓட்டம், வழி_படி("Bearer " & நல்ல_சீட்டு, {}, "no_such_report").நிலைக்_குறி, 500, "an unknown report kind");
-ஓட்டம் = சமம்(ஓட்டம், வழி_படி("Bearer " & நல்ல_சீட்டு, "x", "trial_balance").நிலைக்_குறி, 400, "a query that is not a record is refused");
+Ottam = camam(Ottam, vazi_pati("", {}, "cOqaZY_iruppu").nilYk_kuRi, 401, "no token: 401");
+Ottam = camam(Ottam, vazi_pati("Bearer " & kuRY_cIttu, {}, "cOqaZY_iruppu").nilYk_kuRi, 401, "a token without user_id: 401");
+muZ_qalY = vazi_pati("Bearer " & nalla_cIttu, { nilavaram: iZRu_nAL }, "cOqaZY_iruppu");
+Ottam = camam(Ottam, muZ_qalY.nilYk_kuRi, 200, "a signed-in request runs the report in its own read-only snapshot");
+Ottam = uRuqicey(Ottam, muZ_qalY.vitY_utal.camanilY, "an empty ledger balances");
+Ottam = camam(Ottam, vazi_pati("Bearer " & nalla_cIttu, { nAtkaL: "abc" }, "kAlAvaqiyAkum").nilYk_kuRi, 400, "a bad query value is a 400 through the front door too");
+Ottam = camam(Ottam, vazi_pati("Bearer " & nalla_cIttu, {}, "eN_such_aRikkY").nilYk_kuRi, 500, "an unknown report kind");
+Ottam = camam(Ottam, vazi_pati("Bearer " & nalla_cIttu, "x", "cOqaZY_iruppu").nilYk_kuRi, 400, "a query that is not a record is refused");
 
-kaLam_பரிவர்த்தனை_தொடங்கு(1, 1);
+kaLam_parivarqqaZY_qotawku(1, 1);
 
 // __--- test data --------------------------------------------------------------------------------------------------------------__
-தளம்_வினா "SELECT category_id FROM unit_category WHERE tenant_id = 1 AND name = 'tablet'", [], வகை;
-தளம்_வினா "SELECT warehouse_id FROM warehouse WHERE tenant_id = 1 AND company_id = 1", [], கிடங்கு;
-தளம்_செய் "INSERT INTO tax_rate (tenant_id, hsn, rate_text, effective_from, verified, source) VALUES (1, 'TEST-HSN', '12', '2026-01-01', FALSE, 'test data only')", [];
-தளம்_செய் "INSERT INTO drug_schedule (code, tenant_id, requires_prescription, register_required, verified, source, effective_from) VALUES ('TEST-RX', 1, TRUE, TRUE, FALSE, 'test data only', '2026-01-01')", [];
-தளம்_வினா "INSERT INTO product (tenant_id, company_id, sku, name, category_id, hsn) VALUES (1, 1, 'RP-1', 'Expiry tablet', $1, 'TEST-HSN') RETURNING product_id", [வகை[0].category_id], ப1;
-தளம்_வினா "INSERT INTO product (tenant_id, company_id, sku, name, category_id, hsn) VALUES (1, 1, 'RP-2', 'Scheduled tablet', $1, 'TEST-HSN') RETURNING product_id", [வகை[0].category_id], ப2;
-தளம்_வினா "INSERT INTO product (tenant_id, company_id, sku, name, category_id, hsn) VALUES (1, 1, 'RP-3', 'Selling tablet', $1, 'TEST-HSN') RETURNING product_id", [வகை[0].category_id], ப3;
-தளம்_செய் "INSERT INTO drug (product_id, composition, strength, dosage_form, schedule_code) VALUES ($1, 'test', '1', 'tablet', 'TEST-RX')", [ப2[0].product_id];
-தளம்_வினா "INSERT INTO partner (tenant_id, company_id, name, kind, state_code, drug_licence_no, drug_licence_to) VALUES (1, 1, 'Licensed vendor', 'vendor', '33', 'TEST-LIC', '2030-12-31') RETURNING partner_id", [], வி;
-பொ1 = ப1[0].product_id; பொ2 = ப2[0].product_id; பொ3 = ப3[0].product_id; விற்பனையாளர் = வி[0].partner_id;
+தளம்_வினா "SELECT \"vakYppAtu_kuRi\" FROM \"alaku_vakYppAtu\" WHERE \"kuqqakY_kuRi\" = 1 AND \"peyar\" = 'tablet'", [], vakY;
+தளம்_வினா "SELECT \"kitawku_kuRi\" FROM \"kitawku\" WHERE \"kuqqakY_kuRi\" = 1 AND \"niRuvaZam_kuRi\" = 1", [], kitawku;
+தளம்_செய் "INSERT INTO \"varivIqam\" (\"kuqqakY_kuRi\", \"eceseZ\", \"vIqam_urY\", \"natYmuRY_muqal\", \"caripArkkappattaqu\", \"mUlam\") VALUES (1, 'TEST-HSN', '12', '2026-01-01', FALSE, 'test data only')", [];
+தளம்_செய் "INSERT INTO \"marunqu_attavaNY\" (\"kuRiccol\", \"kuqqakY_kuRi\", \"qEvYppatum_marunquccIttu\", \"paqivEtu_qEvY\", \"caripArkkappattaqu\", \"mUlam\", \"natYmuRY_muqal\") VALUES ('TEST-RX', 1, TRUE, TRUE, FALSE, 'test data only', '2026-01-01')", [];
+தளம்_வினா "INSERT INTO \"paNtam\" (\"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"eskEyu\", \"peyar\", \"vakYppAtu_kuRi\", \"eceseZ\") VALUES (1, 1, 'RP-1', 'Expiry tablet', $1, 'TEST-HSN') RETURNING \"paNtam_kuRi\"", [vakY[0].vakYppAtu_kuRi], pa1;
+தளம்_வினா "INSERT INTO \"paNtam\" (\"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"eskEyu\", \"peyar\", \"vakYppAtu_kuRi\", \"eceseZ\") VALUES (1, 1, 'RP-2', 'Scheduled tablet', $1, 'TEST-HSN') RETURNING \"paNtam_kuRi\"", [vakY[0].vakYppAtu_kuRi], pa2;
+தளம்_வினா "INSERT INTO \"paNtam\" (\"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"eskEyu\", \"peyar\", \"vakYppAtu_kuRi\", \"eceseZ\") VALUES (1, 1, 'RP-3', 'Selling tablet', $1, 'TEST-HSN') RETURNING \"paNtam_kuRi\"", [vakY[0].vakYppAtu_kuRi], pa3;
+தளம்_செய் "INSERT INTO \"marunqu\" (\"paNtam_kuRi\", \"kalavY\", \"vIriyam\", \"marunqaLavu_pativam\", \"attavaNY_kuRiccol\") VALUES ($1, 'test', '1', 'tablet', 'TEST-RX')", [pa2[0].paNtam_kuRi];
+தளம்_வினா "INSERT INTO \"pawkALi\" (\"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"peyar\", \"iZam\", \"mAnilam_kuRiccol\", \"marunqu_urima_eN\", \"marunqu_urima_varY\") VALUES (1, 1, 'Licensed vendor', 'vendor', '33', 'TEST-LIC', '2030-12-31') RETURNING \"pawkALi_kuRi\"", [], vi;
+po1 = pa1[0].paNtam_kuRi; po2 = pa2[0].paNtam_kuRi; po3 = pa3[0].paNtam_kuRi; viRpaZYyALar = vi[0].pawkALi_kuRi;
 
-செயல் வாங்கு(பயனர்_, விற்_, குறிப்பு_, பொருள்_, லாட்_, காலாவதி_, அளவு_) {
-    விடை_ = கொ_செய்(பயனர்_, { vendor_id: விற்_, vendor_ref: குறிப்பு_, billed_on: இன்று(), lines: [{ product_id: பொருள்_, lot_no: லாட்_, expiry_on: காலாவதி_, quantity: அளவு_, rate: 3000, mrp: 5000 }] });
-    திரும்பு விடை_;
+செயல் vAwku(payaZar_, viR_, kuRippu_, poruL_, lAt_, kAlAvaqi_, aLavu_) {
+    vitY_ = ko_cey(payaZar_, { viRpaZYyALar_kuRi: viR_, viRpaZYyALar_kuRippu: kuRippu_, pattiyalitta_nAL: இன்று(), varikaL: [{ paNtam_kuRi: poruL_, lAt_eN: lAt_, kAlAvaqi_nAL: kAlAvaqi_, aLavu: aLavu_, vIqam: 3000, emArpi: 5000 }] });
+    திரும்பு vitY_;
 }
-நாள்20 = நாள்_கூட்டு(இன்று_நாள், 20);
-நாள்75 = நாள்_கூட்டு(இன்று_நாள், 75);
-நாள்200 = நாள்_கூட்டு(இன்று_நாள், 200);
-நேற்று = நாள்_கூட்டு(இன்று_நாள், -1);
-ஓட்டம் = சமம்(ஓட்டம், வாங்கு(பயனர், விற்பனையாளர், "R-20", பொ1, "N20", நாள்20, 100).நிலைக்_குறி, 200, "stock expiring in 20 days is bought");
-ஓட்டம் = சமம்(ஓட்டம், வாங்கு(பயனர், விற்பனையாளர், "R-75", பொ1, "N75", நாள்75, 50).நிலைக்_குறி, 200, "stock expiring in 75 days is bought");
-ஓட்டம் = சமம்(ஓட்டம், வாங்கு(பயனர், விற்பனையாளர், "R-200", பொ1, "N200", நாள்200, 40).நிலைக்_குறி, 200, "stock expiring in 200 days is bought");
-ஓட்டம் = சமம்(ஓட்டம், வாங்கு(பயனர், விற்பனையாளர், "R-S", பொ3, "S1", "2030-06-30", 100).நிலைக்_குறி, 200, "stock to sell is bought");
-ஓட்டம் = சமம்(ஓட்டம், வாங்கு(பயனர், விற்பனையாளர், "R-X", பொ2, "X1", "2030-06-30", 20).நிலைக்_குறி, 200, "scheduled stock is bought from a licensed vendor");
+nAL20 = நாள்_கூட்டு(iZRu_nAL, 20);
+nAL75 = நாள்_கூட்டு(iZRu_nAL, 75);
+nAL200 = நாள்_கூட்டு(iZRu_nAL, 200);
+nERRu = நாள்_கூட்டு(iZRu_nAL, -1);
+Ottam = camam(Ottam, vAwku(payaZar, viRpaZYyALar, "R-20", po1, "N20", nAL20, 100).nilYk_kuRi, 200, "stock expiring in 20 days is bought");
+Ottam = camam(Ottam, vAwku(payaZar, viRpaZYyALar, "R-75", po1, "N75", nAL75, 50).nilYk_kuRi, 200, "stock expiring in 75 days is bought");
+Ottam = camam(Ottam, vAwku(payaZar, viRpaZYyALar, "R-200", po1, "N200", nAL200, 40).nilYk_kuRi, 200, "stock expiring in 200 days is bought");
+Ottam = camam(Ottam, vAwku(payaZar, viRpaZYyALar, "R-S", po3, "S1", "2030-06-30", 100).nilYk_kuRi, 200, "stock to sell is bought");
+Ottam = camam(Ottam, vAwku(payaZar, viRpaZYyALar, "R-X", po2, "X1", "2030-06-30", 20).nilYk_kuRi, 200, "scheduled stock is bought from a licensed vendor");
 // __stock that has ALREADY expired cannot be received, so it is put there directly; it has no ledger entry yet (made later, on purpose)__
-தளம்_வினா "INSERT INTO batch (tenant_id, company_id, product_id, lot_no, expiry_on, mrp, purchase_rate, received_on) VALUES (1, 1, $1, 'EXP', $2::text::date, 5000, 3000, '2026-01-01') RETURNING batch_id", [பொ1, நேற்று], காலா;
-தளம்_செய் "INSERT INTO stock_move (tenant_id, company_id, warehouse_id, batch_id, product_id, kind, quantity, value, moved_on) VALUES (1, 1, $1, $2, $3, 'receipt', 10, 30000, '2026-01-01')", [கிடங்கு[0].warehouse_id, காலா[0].batch_id, பொ1];
+தளம்_வினா "INSERT INTO \"qokuqi\" (\"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"paNtam_kuRi\", \"lAt_eN\", \"kAlAvaqi_nAL\", \"emArpi\", \"koLmuqal_vIqam\", \"peRRa_nAL\") VALUES (1, 1, $1, 'EXP', $2::text::date, 5000, 3000, '2026-01-01') RETURNING \"qokuqi_kuRi\"", [po1, nERRu], kAlA;
+தளம்_செய் "INSERT INTO \"carakku_nakarvu\" (\"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"kitawku_kuRi\", \"qokuqi_kuRi\", \"paNtam_kuRi\", \"iZam\", \"aLavu\", \"peRumaqi\", \"nakarnqa_nAL\") VALUES (1, 1, $1, $2, $3, 'receipt', 10, 30000, '2026-01-01')", [kitawku[0].kitawku_kuRi, kAlA[0].qokuqi_kuRi, po1];
 // __an emptied batch that would expire soon: stock moved in and all of it out. It must not be listed.__
-தளம்_வினா "INSERT INTO batch (tenant_id, company_id, product_id, lot_no, expiry_on, mrp, purchase_rate, received_on) VALUES (1, 1, $1, 'EMPTY', $2::text::date, 5000, 3000, '2026-01-01') RETURNING batch_id", [பொ1, நாள்_கூட்டு(இன்று_நாள், 5)], வெ;
-தளம்_செய் "INSERT INTO stock_move (tenant_id, company_id, warehouse_id, batch_id, product_id, kind, quantity, value, moved_on) VALUES (1, 1, $1, $2, $3, 'receipt', 7, 21000, '2026-01-01'), (1, 1, $1, $2, $3, 'sale', -7, -21000, '2026-01-02')", [கிடங்கு[0].warehouse_id, வெ[0].batch_id, பொ1];
+தளம்_வினா "INSERT INTO \"qokuqi\" (\"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"paNtam_kuRi\", \"lAt_eN\", \"kAlAvaqi_nAL\", \"emArpi\", \"koLmuqal_vIqam\", \"peRRa_nAL\") VALUES (1, 1, $1, 'EMPTY', $2::text::date, 5000, 3000, '2026-01-01') RETURNING \"qokuqi_kuRi\"", [po1, நாள்_கூட்டு(iZRu_nAL, 5)], ve;
+தளம்_செய் "INSERT INTO \"carakku_nakarvu\" (\"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"kitawku_kuRi\", \"qokuqi_kuRi\", \"paNtam_kuRi\", \"iZam\", \"aLavu\", \"peRumaqi\", \"nakarnqa_nAL\") VALUES (1, 1, $1, $2, $3, 'receipt', 7, 21000, '2026-01-01'), (1, 1, $1, $2, $3, 'sale', -7, -21000, '2026-01-02')", [kitawku[0].kitawku_kuRi, ve[0].qokuqi_kuRi, po1];
 
 // __--- expiring stock ------------------------------------------------------------------------------------------------------------__
-ஒ90 = அ_காலாவதி(பயனர், { days: "90" });
-ஓட்டம் = சமம்(ஓட்டம், ஒ90.நிலைக்_குறி, 200, "the expiring report answers");
-உ90 = ஒ90.விடை_உடல்;
-ஓட்டம் = சமம்(ஓட்டம், நீளம்(உ90.rows), 3, "within 90 days: the expired batch, the 20-day and the 75-day (not the 200-day, not the empty one)");
-ஓட்டம் = சமம்(ஓட்டம், உ90.rows[0].lot_no, "EXP", "soonest first: what has expired leads");
-ஓட்டம் = சமம்(ஓட்டம், உ90.rows[1].lot_no, "N20", "then 20 days");
-ஓட்டம் = சமம்(ஓட்டம், உ90.rows[2].lot_no, "N75", "then 75 days");
-ஓட்டம் = சமம்(ஓட்டம், உ90.rows[0].band, "expired", "the expired batch is in the band expired");
-ஓட்டம் = சமம்(ஓட்டம், உ90.rows[1].band, "30", "20 days left is in the 30-day band");
-ஓட்டம் = சமம்(ஓட்டம், உ90.rows[2].band, "90", "75 days left is in the 90-day band");
-ஓட்டம் = சமம்(ஓட்டம், உ90.rows[0].days_left, -1, "expired yesterday: -1 days left");
-ஓட்டம் = சமம்(ஓட்டம், உ90.rows[1].days_left, 20, "20 days left");
-ஓட்டம் = சமம்(ஓட்டம், உ90.rows[1].on_hand, 100, "units on hand");
-ஓட்டம் = சமம்(ஓட்டம், உ90.rows[1].value, 300000, "and their value");
-ஓட்டம் = சமம்(ஓட்டம், உ90.rows[1].product, "Expiry tablet", "with the product's name");
-ஓட்டம் = சமம்(ஓட்டம், உ90.total_on_hand, 160, "the units at risk add up: 10 + 100 + 50");
-ஓட்டம் = சமம்(ஓட்டம், உ90.total_value, 30000 + 300000 + 150000, "and so does their value");
-ஓட்டம் = சமம்(ஓட்டம், உ90.truncated, பொய், "not truncated");
-ஓட்டம் = சமம்(ஓட்டம், உ90.days, 90, "the window is echoed");
-ஓட்டம் = சமம்(ஓட்டம், நீளம்(அ_காலாவதி(பயனர், { days: "30" }).விடை_உடல்.rows), 2, "within 30 days: the expired and the 20-day");
-ஓட்டம் = சமம்(ஓட்டம், அ_காலாவதி(பயனர், { days: "30" }).விடை_உடல்.rows[1].band, "30", "a 30-day window has a 30 band");
-ஓட்டம் = சமம்(ஓட்டம், நீளம்(அ_காலாவதி(பயனர், { days: "0" }).விடை_உடல்.rows), 1, "a 0-day window is only what has expired");
-ஓட்டம் = சமம்(ஓட்டம், நீளம்(அ_காலாவதி(பயனர், { days: "365" }).விடை_உடல்.rows), 4, "a year takes in the 200-day batch too");
-ஓட்டம் = சமம்(ஓட்டம், நீளம்(அ_காலாவதி(பயனர், {}).விடை_உடல்.rows), 3, "no days given: the default is 90");
-ஓட்டம் = சமம்(ஓட்டம், அ_காலாவதி(பயனர், { days: "abc" }).நிலைக்_குறி, 400, "days that is not a number");
-ஓட்டம் = சமம்(ஓட்டம், அ_காலாவதி(பயனர், { days: "-1" }).நிலைக்_குறி, 400, "a negative window");
-ஓட்டம் = சமம்(ஓட்டம், அ_காலாவதி(பயனர், { days: "731" }).நிலைக்_குறி, 400, "a window over two years");
-ஓட்டம் = சமம்(ஓட்டம், அ_காலாவதி(பயனர், { days: "" }).நிலைக்_குறி, 400, "an empty days");
-ஓட்டம் = சமம்(ஓட்டம், அ_காலாவதி(பயனர், { days: "9; DROP TABLE batch" }).நிலைக்_குறி, 400, "SQL in days is just not a number");
+o90 = a_kAlAvaqi(payaZar, { nAtkaL: "90" });
+Ottam = camam(Ottam, o90.nilYk_kuRi, 200, "the expiring report answers");
+u90 = o90.vitY_utal;
+Ottam = camam(Ottam, நீளம்(u90.nirYkaL), 3, "within 90 days: the expired batch, the 20-day and the 75-day (not the 200-day, not the empty one)");
+Ottam = camam(Ottam, u90.nirYkaL[0].lAt_eN, "EXP", "soonest first: what has expired leads");
+Ottam = camam(Ottam, u90.nirYkaL[1].lAt_eN, "N20", "then 20 days");
+Ottam = camam(Ottam, u90.nirYkaL[2].lAt_eN, "N75", "then 75 days");
+Ottam = camam(Ottam, u90.nirYkaL[0].pirivu, "expired", "the expired batch is in the band expired");
+Ottam = camam(Ottam, u90.nirYkaL[1].pirivu, "30", "20 days left is in the 30-day band");
+Ottam = camam(Ottam, u90.nirYkaL[2].pirivu, "90", "75 days left is in the 90-day band");
+Ottam = camam(Ottam, u90.nirYkaL[0].nAtkaL_mIqi, -1, "expired yesterday: -1 days left");
+Ottam = camam(Ottam, u90.nirYkaL[1].nAtkaL_mIqi, 20, "20 days left");
+Ottam = camam(Ottam, u90.nirYkaL[1].kYyiruppu, 100, "units on hand");
+Ottam = camam(Ottam, u90.nirYkaL[1].peRumaqi, 300000, "and their value");
+Ottam = camam(Ottam, u90.nirYkaL[1].paNtam, "Expiry tablet", "with the product's name");
+Ottam = camam(Ottam, u90.moqqam_nAL_kYyiruppu, 160, "the units at risk add up: 10 + 100 + 50");
+Ottam = camam(Ottam, u90.moqqam_peRumaqi, 30000 + 300000 + 150000, "and so does their value");
+Ottam = camam(Ottam, u90.vettappattaqu, பொய், "not truncated");
+Ottam = camam(Ottam, u90.nAtkaL, 90, "the window is echoed");
+Ottam = camam(Ottam, நீளம்(a_kAlAvaqi(payaZar, { nAtkaL: "30" }).vitY_utal.nirYkaL), 2, "within 30 days: the expired and the 20-day");
+Ottam = camam(Ottam, a_kAlAvaqi(payaZar, { nAtkaL: "30" }).vitY_utal.nirYkaL[1].pirivu, "30", "a 30-day window has a 30 band");
+Ottam = camam(Ottam, நீளம்(a_kAlAvaqi(payaZar, { nAtkaL: "0" }).vitY_utal.nirYkaL), 1, "a 0-day window is only what has expired");
+Ottam = camam(Ottam, நீளம்(a_kAlAvaqi(payaZar, { nAtkaL: "365" }).vitY_utal.nirYkaL), 4, "a year takes in the 200-day batch too");
+Ottam = camam(Ottam, நீளம்(a_kAlAvaqi(payaZar, {}).vitY_utal.nirYkaL), 3, "no days given: the default is 90");
+Ottam = camam(Ottam, a_kAlAvaqi(payaZar, { nAtkaL: "abc" }).nilYk_kuRi, 400, "days that is not a number");
+Ottam = camam(Ottam, a_kAlAvaqi(payaZar, { nAtkaL: "-1" }).nilYk_kuRi, 400, "a negative window");
+Ottam = camam(Ottam, a_kAlAvaqi(payaZar, { nAtkaL: "731" }).nilYk_kuRi, 400, "a window over two years");
+Ottam = camam(Ottam, a_kAlAvaqi(payaZar, { nAtkaL: "" }).nilYk_kuRi, 400, "an empty days");
+Ottam = camam(Ottam, a_kAlAvaqi(payaZar, { nAtkaL: "9; DROP TABLE batch" }).nilYk_kuRi, 400, "SQL in days is just not a number");
 
 // __--- sales: three of them, so the statements have something to add up -------------------------------------------------------__
-விற்1 = விற்_செய்(பயனர், { lines: [{ product_id: பொ3, quantity: 40 }], payment: "cash" });
-ஓட்டம் = சமம்(ஓட்டம், விற்1.நிலைக்_குறி, 200, "a sale of 40");
-நல்ல_சீட்டு_பதிவு = { doctor_name: "Dr Test", doctor_reg_no: "TEST-REG", patient_name: "Test Patient", issued_on: இன்று_நாள், product_ids: [பொ2] };
-விற்2 = விற்_செய்(பயனர், { lines: [{ product_id: பொ2, quantity: 1 }], prescription: நல்ல_சீட்டு_பதிவு, payment: "upi" });
-விற்3 = விற்_செய்(பயனர், { lines: [{ product_id: பொ2, quantity: 2 }], prescription: நல்ல_சீட்டு_பதிவு, payment: "cash" });
-ஓட்டம் = சமம்(ஓட்டம், விற்2.நிலைக்_குறி + விற்3.நிலைக்_குறி, 400, "two scheduled sales with a prescription");
-உ1 = விற்1.விடை_உடல்; உ2 = விற்2.விடை_உடல்; உ3 = விற்3.விடை_உடல்;
+viR1 = viR_cey(payaZar, { varikaL: [{ paNtam_kuRi: po3, aLavu: 40 }], celuqqal: "cash" });
+Ottam = camam(Ottam, viR1.nilYk_kuRi, 200, "a sale of 40");
+nalla_cIttu_paqivu = { maruqquvar_peyar: "Dr Test", maruqquvar_paqiveN: "TEST-REG", nOyALi_peyar: "Test Patient", vazawkiya_nAL: iZRu_nAL, paNtam_kuRikaL: [po2] };
+viR2 = viR_cey(payaZar, { varikaL: [{ paNtam_kuRi: po2, aLavu: 1 }], marunquccIttu: nalla_cIttu_paqivu, celuqqal: "upi" });
+viR3 = viR_cey(payaZar, { varikaL: [{ paNtam_kuRi: po2, aLavu: 2 }], marunquccIttu: nalla_cIttu_paqivu, celuqqal: "cash" });
+Ottam = camam(Ottam, viR2.nilYk_kuRi + viR3.nilYk_kuRi, 400, "two scheduled sales with a prescription");
+u1 = viR1.vitY_utal; u2 = viR2.vitY_utal; u3 = viR3.vitY_utal;
 
 // __--- stock valuation: stock against the ledger -------------------------------------------------------------------------------__
-மதிப்பீடு = அ_சரக்கு_மதிப்பு(பயனர், {});
-ஓட்டம் = சமம்(ஓட்டம், மதிப்பீடு.நிலைக்_குறி, 200, "the valuation answers");
-ம = மதிப்பீடு.விடை_உடல்;
-ஓட்டம் = சமம்(ஓட்டம், ம.total_on_hand, 277, "200 + 60 + 17 units on hand (the empty batch counts for nothing)");
-ஓட்டம் = சமம்(ஓட்டம், ம.total_value, 831000, "valued at their cost");
-ஓட்டம் = சமம்(ஓட்டம், நீளம்(ம.rows), 3, "three products hold stock");
-ஓட்டம் = சமம்(ஓட்டம், ம.rows[0].sku, "RP-1", "listed by SKU");
-ஓட்டம் = சமம்(ஓட்டம், ம.rows[0].on_hand, 200, "the expiry product holds 200");
-ஓட்டம் = சமம்(ஓட்டம், ம.rows[0].value, 30000 + 300000 + 150000 + 120000, "worth the sum of its batches");
-ஓட்டம் = சமம்(ஓட்டம், ம.ledger_balance, 801000, "the stock account holds 30000 less: the expired batch was put in without a ledger entry");
-ஓட்டம் = சமம்(ஓட்டம், ம.difference, 30000, "and the report says so, with its size");
-ஓட்டம் = சமம்(ஓட்டம், ம.reconciles, பொய், "reconciles is false: a difference is reported, never hidden");
-தளம்_வினா "INSERT INTO journal (tenant_id, company_id, doc_no, posted_on, narration) VALUES (1, 1, 'T-EXP', $1::text::date, 'the missing entry') RETURNING journal_id", [இன்று_நாள்], ஜே;
-தளம்_செய் "INSERT INTO journal_line (journal_id, tenant_id, company_id, account_id, debit, credit) SELECT $1, 1, 1, account_id, 30000, 0 FROM account WHERE tenant_id = 1 AND company_id = 1 AND code = '1200'", [ஜே[0].journal_id];
-தளம்_செய் "INSERT INTO journal_line (journal_id, tenant_id, company_id, account_id, debit, credit) SELECT $1, 1, 1, account_id, 0, 30000 FROM account WHERE tenant_id = 1 AND company_id = 1 AND code = '2000'", [ஜே[0].journal_id];
-ம2 = அ_சரக்கு_மதிப்பு(பயனர், {}).விடை_உடல்;
-ஓட்டம் = உறுதிசெய்(ஓட்டம், ம2.reconciles, "with the entry made, stock and ledger agree");
-ஓட்டம் = சமம்(ஓட்டம், ம2.difference, 0, "to the paisa");
+maqippItu = a_carakku_maqippu(payaZar, {});
+Ottam = camam(Ottam, maqippItu.nilYk_kuRi, 200, "the valuation answers");
+ma = maqippItu.vitY_utal;
+Ottam = camam(Ottam, ma.moqqam_nAL_kYyiruppu, 277, "200 + 60 + 17 units on hand (the empty batch counts for nothing)");
+Ottam = camam(Ottam, ma.moqqam_peRumaqi, 831000, "valued at their cost");
+Ottam = camam(Ottam, நீளம்(ma.nirYkaL), 3, "three products hold stock");
+Ottam = camam(Ottam, ma.nirYkaL[0].eskEyu, "RP-1", "listed by SKU");
+Ottam = camam(Ottam, ma.nirYkaL[0].kYyiruppu, 200, "the expiry product holds 200");
+Ottam = camam(Ottam, ma.nirYkaL[0].peRumaqi, 30000 + 300000 + 150000 + 120000, "worth the sum of its batches");
+Ottam = camam(Ottam, ma.pErEtu_iruppu, 801000, "the stock account holds 30000 less: the expired batch was put in without a ledger entry");
+Ottam = camam(Ottam, ma.vERupAtu, 30000, "and the report says so, with its size");
+Ottam = camam(Ottam, ma.oqquppOkiRaqu, பொய், "reconciles is false: a difference is reported, never hidden");
+தளம்_வினா "INSERT INTO \"nAtkuRippu\" (\"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"AvaNa_eN\", \"paqivAZa_nAL\", \"vivaram\") VALUES (1, 1, 'T-EXP', $1::text::date, 'the missing entry') RETURNING \"nAtkuRippu_kuRi\"", [iZRu_nAL], jE;
+தளம்_செய் "INSERT INTO \"nAtkuRippu_varicY\" (\"nAtkuRippu_kuRi\", \"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"kaNakku_kuRi\", \"paRRu\", \"varavu\") SELECT $1, 1, 1, \"kaNakku_kuRi\", 30000, 0 FROM \"kaNakku\" WHERE \"kuqqakY_kuRi\" = 1 AND \"niRuvaZam_kuRi\" = 1 AND \"kuRiccol\" = '1200'", [jE[0].nAtkuRippu_kuRi];
+தளம்_செய் "INSERT INTO \"nAtkuRippu_varicY\" (\"nAtkuRippu_kuRi\", \"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"kaNakku_kuRi\", \"paRRu\", \"varavu\") SELECT $1, 1, 1, \"kaNakku_kuRi\", 0, 30000 FROM \"kaNakku\" WHERE \"kuqqakY_kuRi\" = 1 AND \"niRuvaZam_kuRi\" = 1 AND \"kuRiccol\" = '2000'", [jE[0].nAtkuRippu_kuRi];
+ma2 = a_carakku_maqippu(payaZar, {}).vitY_utal;
+Ottam = uRuqicey(Ottam, ma2.oqquppOkiRaqu, "with the entry made, stock and ledger agree");
+Ottam = camam(Ottam, ma2.vERupAtu, 0, "to the paisa");
 
 // __--- the statements -----------------------------------------------------------------------------------------------------------__
-இ = அ_இருப்பாய்வு(பயனர், { as_of: இன்று_நாள் });
-ஓட்டம் = சமம்(ஓட்டம், இ.நிலைக்_குறி, 200, "the trial balance answers");
-ஓட்டம் = உறுதிசெய்(ஓட்டம், இ.விடை_உடல்.balanced, "it balances");
-ஓட்டம் = சமம்(ஓட்டம், இ.விடை_உடல்.total_debit, இ.விடை_உடல்.total_credit, "debits equal credits");
-ஓட்டம் = உறுதிசெய்(ஓட்டம், இ.விடை_உடல்.total_debit > 0, "and they are not both zero");
-ஓட்டம் = சமம்(ஓட்டம், இ.விடை_உடல்.as_of, இன்று_நாள், "as of the date asked");
-இ_நேற்று = அ_இருப்பாய்வு(பயனர், { as_of: நேற்று });
-ஓட்டம் = சமம்(ஓட்டம், நீளம்(இ_நேற்று.விடை_உடல்.rows), 0, "as of yesterday nothing had been posted");
-ஓட்டம் = உறுதிசெய்(ஓட்டம், இ_நேற்று.விடை_உடல்.balanced, "an empty trial balance still balances");
-ஓட்டம் = சமம்(ஓட்டம், அ_இருப்பாய்வு(பயனர், {}).விடை_உடல்.as_of, இன்று_நாள், "no as_of given: today");
-ஓட்டம் = சமம்(ஓட்டம், அ_இருப்பாய்வு(பயனர், { as_of: "2026-02-30" }).நிலைக்_குறி, 400, "a date that does not exist");
-ஓட்டம் = சமம்(ஓட்டம், அ_இருப்பாய்வு(பயனர், { as_of: "yesterday" }).நிலைக்_குறி, 400, "text instead of a date");
+i = a_iruppAyvu(payaZar, { nilavaram: iZRu_nAL });
+Ottam = camam(Ottam, i.nilYk_kuRi, 200, "the trial balance answers");
+Ottam = uRuqicey(Ottam, i.vitY_utal.camanilY, "it balances");
+Ottam = camam(Ottam, i.vitY_utal.moqqam_paRRu, i.vitY_utal.moqqam_varavu, "debits equal credits");
+Ottam = uRuqicey(Ottam, i.vitY_utal.moqqam_paRRu > 0, "and they are not both zero");
+Ottam = camam(Ottam, i.vitY_utal.nilavaram, iZRu_nAL, "as of the date asked");
+i_nERRu = a_iruppAyvu(payaZar, { nilavaram: nERRu });
+Ottam = camam(Ottam, நீளம்(i_nERRu.vitY_utal.nirYkaL), 0, "as of yesterday nothing had been posted");
+Ottam = uRuqicey(Ottam, i_nERRu.vitY_utal.camanilY, "an empty trial balance still balances");
+Ottam = camam(Ottam, a_iruppAyvu(payaZar, {}).vitY_utal.nilavaram, iZRu_nAL, "no as_of given: today");
+Ottam = camam(Ottam, a_iruppAyvu(payaZar, { nilavaram: "2026-02-30" }).nilYk_kuRi, 400, "a date that does not exist");
+Ottam = camam(Ottam, a_iruppAyvu(payaZar, { nilavaram: "yesterday" }).nilYk_kuRi, 400, "text instead of a date");
 
-வருவாய்_மொத்தம் = (உ1.payable - உ1.tax) + (உ2.payable - உ2.tax) + (உ3.payable - உ3.tax) + உ1.round_off + உ2.round_off + உ3.round_off;
-செலவு_மொத்தம் = உ1.cost + உ2.cost + உ3.cost;
-வரு = அ_வருமானம்(பயனர், { from: இன்று_நாள், to: இன்று_நாள் });
-ஓட்டம் = சமம்(ஓட்டம், வரு.நிலைக்_குறி, 200, "the income statement answers");
-ஓட்டம் = சமம்(ஓட்டம், வரு.விடை_உடல்.total_revenue, வருவாய்_மொத்தம், "revenue is the three sales' base (payable less tax)");
-ஓட்டம் = சமம்(ஓட்டம், வரு.விடை_உடல்.total_expense, செலவு_மொத்தம், "expense is the cost of the goods sold");
-ஓட்டம் = சமம்(ஓட்டம், வரு.விடை_உடல்.net_profit, வருவாய்_மொத்தம் - செலவு_மொத்தம், "profit is the difference");
-ஓட்டம் = சமம்(ஓட்டம், தொகை_காண்(வரு.விடை_உடல்.revenue, "Sales"), வருவாய்_மொத்தம் - உ1.round_off - உ2.round_off - உ3.round_off, "the Sales line");
-ஓட்டம் = சமம்(ஓட்டம், தொகை_காண்(வரு.விடை_உடல்.expenses, "Cost of sales"), செலவு_மொத்தம், "the Cost of sales line");
-வரு_நேற்று = அ_வருமானம்(பயனர், { from: நேற்று, to: நேற்று });
-ஓட்டம் = சமம்(ஓட்டம், வரு_நேற்று.விடை_உடல்.total_revenue, 0, "the day before there was no revenue");
-ஓட்டம் = சமம்(ஓட்டம், அ_வருமானம்(பயனர், { to: இன்று_நாள் }).நிலைக்_குறி, 400, "a period needs a from");
-ஓட்டம் = சமம்(ஓட்டம், அ_வருமானம்(பயனர், { from: இன்று_நாள் }).நிலைக்_குறி, 400, "and a to");
-ஓட்டம் = சமம்(ஓட்டம், அ_வருமானம்(பயனர், { from: இன்று_நாள், to: நேற்று }).நிலைக்_குறி, 400, "from after to is refused");
-ஓட்டம் = சமம்(ஓட்டம், அ_வருமானம்(பயனர், { from: "2026-13-01", to: இன்று_நாள் }).நிலைக்_குறி, 400, "a bad from date");
+varuvAy_moqqam = (u1.celuqqavENtiyaqu - u1.variqqokY) + (u2.celuqqavENtiyaqu - u2.variqqokY) + (u3.celuqqavENtiyaqu - u3.variqqokY) + u1.muzumYyAkkam + u2.muzumYyAkkam + u3.muzumYyAkkam;
+celavu_moqqam = u1.celavu + u2.celavu + u3.celavu;
+varu = a_varumAZam(payaZar, { muqal: iZRu_nAL, varY: iZRu_nAL });
+Ottam = camam(Ottam, varu.nilYk_kuRi, 200, "the income statement answers");
+Ottam = camam(Ottam, varu.vitY_utal.moqqam_varuvAy, varuvAy_moqqam, "revenue is the three sales' base (payable less tax)");
+Ottam = camam(Ottam, varu.vitY_utal.moqqam_celaviZam, celavu_moqqam, "expense is the cost of the goods sold");
+Ottam = camam(Ottam, varu.vitY_utal.nikara_ilApam, varuvAy_moqqam - celavu_moqqam, "profit is the difference");
+Ottam = camam(Ottam, qokY_kAN(varu.vitY_utal.varuvAy, "Sales"), varuvAy_moqqam - u1.muzumYyAkkam - u2.muzumYyAkkam - u3.muzumYyAkkam, "the Sales line");
+Ottam = camam(Ottam, qokY_kAN(varu.vitY_utal.celaviZawkaL, "Cost of sales"), celavu_moqqam, "the Cost of sales line");
+varu_nERRu = a_varumAZam(payaZar, { muqal: nERRu, varY: nERRu });
+Ottam = camam(Ottam, varu_nERRu.vitY_utal.moqqam_varuvAy, 0, "the day before there was no revenue");
+Ottam = camam(Ottam, a_varumAZam(payaZar, { varY: iZRu_nAL }).nilYk_kuRi, 400, "a period needs a from");
+Ottam = camam(Ottam, a_varumAZam(payaZar, { muqal: iZRu_nAL }).nilYk_kuRi, 400, "and a to");
+Ottam = camam(Ottam, a_varumAZam(payaZar, { muqal: iZRu_nAL, varY: nERRu }).nilYk_kuRi, 400, "from after to is refused");
+Ottam = camam(Ottam, a_varumAZam(payaZar, { muqal: "2026-13-01", varY: iZRu_nAL }).nilYk_kuRi, 400, "a bad from date");
 
-இரு = அ_இருப்புநிலை(பயனர், { as_of: இன்று_நாள் });
-ஓட்டம் = சமம்(ஓட்டம், இரு.நிலைக்_குறி, 200, "the balance sheet answers");
-ஓட்டம் = உறுதிசெய்(ஓட்டம், இரு.விடை_உடல்.balanced, "assets equal liabilities plus equity");
-ஓட்டம் = சமம்(ஓட்டம், இரு.விடை_உடல்.total_assets, இரு.விடை_உடல்.total_liabilities + இரு.விடை_உடல்.total_equity, "stated as figures, not only as a flag");
-ஓட்டம் = சமம்(ஓட்டம், இரு.விடை_உடல்.retained_earnings, வருவாய்_மொத்தம் - செலவு_மொத்தம், "retained earnings are the profit to date");
-ஓட்டம் = சமம்(ஓட்டம், தொகை_காண்(இரு.விடை_உடல்.assets, "Stock"), 831000, "the Stock asset is the valuation (the report and the ledger agree)");
-இரு_நேற்று = அ_இருப்புநிலை(பயனர், { as_of: நேற்று });
-ஓட்டம் = சமம்(ஓட்டம், இரு_நேற்று.விடை_உடல்.total_assets, 0, "as of yesterday: nothing");
-ஓட்டம் = சமம்(ஓட்டம், அ_இருப்புநிலை(பயனர், { as_of: "x" }).நிலைக்_குறி, 400, "a bad date");
+iru = a_iruppunilY(payaZar, { nilavaram: iZRu_nAL });
+Ottam = camam(Ottam, iru.nilYk_kuRi, 200, "the balance sheet answers");
+Ottam = uRuqicey(Ottam, iru.vitY_utal.camanilY, "assets equal liabilities plus equity");
+Ottam = camam(Ottam, iru.vitY_utal.moqqam_coqqukaL, iru.vitY_utal.moqqam_poRuppukaL + iru.vitY_utal.moqqam_pawku, "stated as figures, not only as a flag");
+Ottam = camam(Ottam, iru.vitY_utal.qEkkiya_Ittiyaqu, varuvAy_moqqam - celavu_moqqam, "retained earnings are the profit to date");
+Ottam = camam(Ottam, qokY_kAN(iru.vitY_utal.coqqukaL, "Stock"), 831000, "the Stock asset is the valuation (the report and the ledger agree)");
+iru_nERRu = a_iruppunilY(payaZar, { nilavaram: nERRu });
+Ottam = camam(Ottam, iru_nERRu.vitY_utal.moqqam_coqqukaL, 0, "as of yesterday: nothing");
+Ottam = camam(Ottam, a_iruppunilY(payaZar, { nilavaram: "x" }).nilYk_kuRi, 400, "a bad date");
 
 // __--- the schedule register -----------------------------------------------------------------------------------------------------__
-பதிவேடு_பட்டி = அ_பதிவேடு(பயனர், { from: இன்று_நாள், to: இன்று_நாள் });
-ஓட்டம் = சமம்(ஓட்டம், பதிவேடு_பட்டி.நிலைக்_குறி, 200, "the register answers");
-ஓட்டம் = சமம்(ஓட்டம், பதிவேடு_பட்டி.விடை_உடல்.total, 2, "two scheduled sales were registered");
-ஓட்டம் = சமம்(ஓட்டம், நீளம்(பதிவேடு_பட்டி.விடை_உடல்.rows), 2, "two rows");
-ஓட்டம் = சமம்(ஓட்டம், பதிவேடு_பட்டி.விடை_உடல்.rows[0].doctor_name, "Dr Test", "with the doctor");
-ஓட்டம் = சமம்(ஓட்டம், பதிவேடு_பட்டி.விடை_உடல்.rows[0].patient_name, "Test Patient", "and the patient");
-ஓட்டம் = சமம்(ஓட்டம், பதிவேடு_பட்டி.விடை_உடல்.rows[0].sku, "RP-2", "and the product");
-ஓட்டம் = சமம்(ஓட்டம், பதிவேடு_பட்டி.விடை_உடல்.rows[0].lot_no, "X1", "and the lot");
-ஓட்டம் = சமம்(ஓட்டம், பதிவேடு_பட்டி.விடை_உடல்.rows[0].quantity, 1, "oldest first: the sale of one");
-ஓட்டம் = சமம்(ஓட்டம், பதிவேடு_பட்டி.விடை_உடல்.rows[1].quantity, 2, "then the sale of two");
-ஓட்டம் = சமம்(ஓட்டம், பதிவேடு_பட்டி.விடை_உடல்.rows[0].invoice_no, உ2.document_no, "each row names its invoice");
-ஓட்டம் = சமம்(ஓட்டம், பதிவேடு_பட்டி.விடை_உடல்.truncated, பொய், "not truncated");
-பதிவேடு_ஒன்று = அ_பதிவேடு(பயனர், { from: இன்று_நாள், to: இன்று_நாள், limit: "1" });
-ஓட்டம் = சமம்(ஓட்டம், நீளம்(பதிவேடு_ஒன்று.விடை_உடல்.rows), 1, "limit 1 returns one row");
-ஓட்டம் = சமம்(ஓட்டம், பதிவேடு_ஒன்று.விடை_உடல்.total, 2, "but says there are two");
-ஓட்டம் = உறுதிசெய்(ஓட்டம், பதிவேடு_ஒன்று.விடை_உடல்.truncated, "and that it cut the list");
-ஓட்டம் = சமம்(ஓட்டம், அ_பதிவேடு(பயனர், { from: நேற்று, to: நேற்று }).விடை_உடல்.total, 0, "yesterday: none");
-ஓட்டம் = சமம்(ஓட்டம், அ_பதிவேடு(பயனர், { from: இன்று_நாள், to: இன்று_நாள், limit: "0" }).நிலைக்_குறி, 400, "limit 0");
-ஓட்டம் = சமம்(ஓட்டம், அ_பதிவேடு(பயனர், { from: இன்று_நாள், to: இன்று_நாள், limit: "501" }).நிலைக்_குறி, 400, "limit over 500");
-ஓட்டம் = சமம்(ஓட்டம், அ_பதிவேடு(பயனர், { from: இன்று_நாள் }).நிலைக்_குறி, 400, "a period needs both dates");
+paqivEtu_patti = a_paqivEtu(payaZar, { muqal: iZRu_nAL, varY: iZRu_nAL });
+Ottam = camam(Ottam, paqivEtu_patti.nilYk_kuRi, 200, "the register answers");
+Ottam = camam(Ottam, paqivEtu_patti.vitY_utal.moqqam, 2, "two scheduled sales were registered");
+Ottam = camam(Ottam, நீளம்(paqivEtu_patti.vitY_utal.nirYkaL), 2, "two rows");
+Ottam = camam(Ottam, paqivEtu_patti.vitY_utal.nirYkaL[0].maruqquvar_peyar, "Dr Test", "with the doctor");
+Ottam = camam(Ottam, paqivEtu_patti.vitY_utal.nirYkaL[0].nOyALi_peyar, "Test Patient", "and the patient");
+Ottam = camam(Ottam, paqivEtu_patti.vitY_utal.nirYkaL[0].eskEyu, "RP-2", "and the product");
+Ottam = camam(Ottam, paqivEtu_patti.vitY_utal.nirYkaL[0].lAt_eN, "X1", "and the lot");
+Ottam = camam(Ottam, paqivEtu_patti.vitY_utal.nirYkaL[0].aLavu, 1, "oldest first: the sale of one");
+Ottam = camam(Ottam, paqivEtu_patti.vitY_utal.nirYkaL[1].aLavu, 2, "then the sale of two");
+Ottam = camam(Ottam, paqivEtu_patti.vitY_utal.nirYkaL[0].vilYppattiyal_eN, u2.AvaNa_eN, "each row names its invoice");
+Ottam = camam(Ottam, paqivEtu_patti.vitY_utal.vettappattaqu, பொய், "not truncated");
+paqivEtu_oZRu = a_paqivEtu(payaZar, { muqal: iZRu_nAL, varY: iZRu_nAL, ellY: "1" });
+Ottam = camam(Ottam, நீளம்(paqivEtu_oZRu.vitY_utal.nirYkaL), 1, "limit 1 returns one row");
+Ottam = camam(Ottam, paqivEtu_oZRu.vitY_utal.moqqam, 2, "but says there are two");
+Ottam = uRuqicey(Ottam, paqivEtu_oZRu.vitY_utal.vettappattaqu, "and that it cut the list");
+Ottam = camam(Ottam, a_paqivEtu(payaZar, { muqal: nERRu, varY: nERRu }).vitY_utal.moqqam, 0, "yesterday: none");
+Ottam = camam(Ottam, a_paqivEtu(payaZar, { muqal: iZRu_nAL, varY: iZRu_nAL, ellY: "0" }).nilYk_kuRi, 400, "limit 0");
+Ottam = camam(Ottam, a_paqivEtu(payaZar, { muqal: iZRu_nAL, varY: iZRu_nAL, ellY: "501" }).nilYk_kuRi, 400, "limit over 500");
+Ottam = camam(Ottam, a_paqivEtu(payaZar, { muqal: iZRu_nAL }).nilYk_kuRi, 400, "a period needs both dates");
 
 // __--- reading changed nothing -------------------------------------------------------------------------------------------------__
-ஓட்டம் = சமம்(ஓட்டம், எண்ணு("SELECT count(*) AS n FROM sales_invoice", []), 3, "the reports wrote no invoice (only the three sales above exist)");
+Ottam = camam(Ottam, eNNu("SELECT count(*) AS n FROM \"viRpaZY_vilYppattiyal\"", []), 3, "the reports wrote no invoice (only the three sales above exist)");
 
-kaLam_திரும்பு();
-ஓட்டம் = சமம்(ஓட்டம், எண்ணு("SELECT count(*) AS n FROM batch WHERE lot_no IN ('N20', 'EXP')", []), 0, "after ROLLBACK nothing of this test was kept");
+kaLam_qirumpu();
+Ottam = camam(Ottam, eNNu("SELECT count(*) AS n FROM \"qokuqi\" WHERE \"lAt_eN\" IN ('N20', 'EXP')", []), 0, "after ROLLBACK nothing of this test was kept");
 
-சோதனை_முடிவு(ஓட்டம்);
+cOqaZY_mutivu(Ottam);

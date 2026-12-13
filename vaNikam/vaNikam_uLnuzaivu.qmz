@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Isha Maruff and Esan Maruff
+// __உள்நுழைவு — who is asking, and what that person may do__
+//
+// __Sign-in checks a login and a password hash (the hash is made by கடவுச்சொல்_மறை, never the password itself), counts wrong__
+// __attempts and locks the account for a while after five. The reply is the same for an unknown login and a wrong password.__
+// __The token carries tenant_id, company_id, user_id and the permissions, signed with ETAMIL_JWT_SECRET. Every route checks its__
+// __permission through உரிமை_உண்டா; a user with "*" may do everything.__
+
+இறக்கு "vaNikam_koLmuqal.qmz";
+
+// __உரிமை_உண்டா(பயனர், உரிமை) — does the user hold this permission (or "*")__
+செயல் urimY_uNtA(payaZar, urimY) {
+    pattiyal = புலம்_அல்லது(payaZar, "urimYkaL", []);
+    (இல்லை (வகை(pattiyal) == "an array")) எனில் { திரும்பு பொய்; }
+    ஒவ்வொரு oZRu இல் pattiyal {
+        (oZRu == "*" அல்லது oZRu == urimY) எனில் { திரும்பு மெய்; }
+    }
+    திரும்பு பொய்;
+}
+
+// __நுழைவுப்_பிழை() — the one answer for every refused sign-in__
+செயல் nuzYvup_pizY() { திரும்பு vitY_pizY(401, "உள்நுழைவு அல்லது கடவுச்சொல் தவறு  (the login or password is wrong)"); }
+
+// __நுழைவு_செய்(கோரல்) — POST /api/v1/auth/login {login, password}; the caller has opened a transaction and COMMITs it whatever the answer__
+// __a wrong password must be COUNTED, so the transaction is committed even when the reply is a refusal.__
+செயல் nuzYvu_cey(kOral) {
+    (இல்லை (வகை(kOral) == "a record")) எனில் { திரும்பு vitY_pizY(400, "கோரிக்கை ஒரு பதிவாக இருக்க வேண்டும்  (the request must be an object)"); }
+    uLnuzYvu_ = புலம்_அல்லது(kOral, "uLnuzYvu", இன்மை);
+    katavuccol_ = புலம்_அல்லது(kOral, "katavuccol", இன்மை);
+    (இல்லை atiqqaLam_urYyA(uLnuzYvu_) அல்லது இல்லை atiqqaLam_urYyA(katavuccol_)) எனில் { திரும்பு vitY_pizY(400, "login, password உரை  (login and password must be text)"); }
+    (நீளம்(uLnuzYvu_) < 1 அல்லது நீளம்(uLnuzYvu_) > 100 அல்லது நீளம்(katavuccol_) < 1 அல்லது நீளம்(katavuccol_) > 200) எனில் { திரும்பு nuzYvup_pizY(); }
+    தளம்_வினா "SELECT \"payaZar_kuRi\", \"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"kAtci_peyar\", \"katavuccol_curukkam\", \"iyakkam\", (\"pUttiya_until\" IS NOT NULL AND \"pUttiya_until\" > now()) AS \"pUttiya\" FROM \"payaZpAttup_payaZar\" WHERE \"uLnuzYvu\" = $1 ORDER BY \"payaZar_kuRi\" LIMIT 1",
+              [uLnuzYvu_], pa_;
+    (நீளம்(pa_) == 0) எனில் { திரும்பு nuzYvup_pizY(); }
+    (pa_[0].pUttiya) எனில் { திரும்பு vitY_pizY(423, "கணக்கு சிறிது நேரம் பூட்டப்பட்டுள்ளது  (the account is locked for a while)"); }
+    (இல்லை pa_[0].iyakkam) எனில் { திரும்பு nuzYvup_pizY(); }
+    cariyAZaqu = கடவுச்சொல்_சரியா(katavuccol_, pa_[0].katavuccol_curukkam);
+    (இல்லை cariyAZaqu) எனில் {
+        தளம்_செய் "UPDATE \"payaZpAttup_payaZar\" SET \"qOlvi_muyaRcikaL\" = \"qOlvi_muyaRcikaL\" + 1, \"pUttiya_until\" = CASE WHEN \"qOlvi_muyaRcikaL\" + 1 >= 5 THEN now() + interval '15 minutes' ELSE \"pUttiya_until\" END WHERE \"payaZar_kuRi\" = $1", [pa_[0].payaZar_kuRi];
+        திரும்பு nuzYvup_pizY();
+    }
+    தளம்_செய் "UPDATE \"payaZpAttup_payaZar\" SET \"qOlvi_muyaRcikaL\" = 0, \"pUttiya_until\" = NULL WHERE \"payaZar_kuRi\" = $1", [pa_[0].payaZar_kuRi];
+    தளம்_வினா "SELECT DISTINCT rp.\"urimY\" FROM \"pAqqiram_urimY\" rp JOIN \"payaZar_pAqqiram\" ur ON ur.\"pAqqiram_kuRi\" = rp.\"pAqqiram_kuRi\" WHERE ur.\"payaZar_kuRi\" = $1 ORDER BY rp.\"urimY\"", [pa_[0].payaZar_kuRi], u_;
+    urimYkaL = [];
+    ஒவ்வொரு oru_vari இல் u_ { urimYkaL = இணை(urimYkaL, oru_vari.urimY); }
+    தளம்_வினா "SELECT \"peyar\", \"mAnilam_kuRiccol\" FROM \"niRuvaZam\" WHERE \"niRuvaZam_kuRi\" = $1", [pa_[0].niRuvaZam_kuRi], ni_;
+    kaLam_qaNikkY(pa_[0].kuqqakY_kuRi, pa_[0].niRuvaZam_kuRi, pa_[0].payaZar_kuRi, "login", "payaZpAttup_payaZar", pa_[0].payaZar_kuRi, { uLnuzYvu: uLnuzYvu_ });
+    cIttu = சீட்டு_ஆக்கு(ஜேசான்_ஆக்கு({ kuqqakY_kuRi: pa_[0].kuqqakY_kuRi, niRuvaZam_kuRi: pa_[0].niRuvaZam_kuRi, payaZar_kuRi: pa_[0].payaZar_kuRi, urimYkaL: urimYkaL }), 28800);
+    திரும்பு { nilYk_kuRi: 200, vitY_utal: { cIttu: cIttu, payaZar: { payaZar_kuRi: pa_[0].payaZar_kuRi, peyar: pa_[0].kAtci_peyar, uLnuzYvu: uLnuzYvu_ },
+                                              niRuvaZam: { niRuvaZam_kuRi: pa_[0].niRuvaZam_kuRi, peyar: ni_[0].peyar, mAnilam_kuRiccol: ni_[0].mAnilam_kuRiccol }, urimYkaL: urimYkaL } };
+}
+
+// __நுழைவு_உருவாக்கு(கோரல்) — the transaction around நுழைவு_செய்: always COMMIT (so a wrong attempt stays counted)__
+செயல் nuzYvu_uruvAkku(kOral) {
+    தளம்_செய் "BEGIN", [];
+    vitY = nuzYvu_cey(kOral);
+    kaLam_muti();
+    திரும்பு vitY;
+}
+
+// __நான்_செய்(பயனர், வினா) — GET /api/v1/me: the signed-in user, the company and today's date__
+செயல் nAZ_cey(payaZar, viZA) {
+    தளம்_வினா "SELECT u.\"kAtci_peyar\", u.\"uLnuzYvu\", c.\"peyar\", c.\"mAnilam_kuRiccol\" FROM \"payaZpAttup_payaZar\" u JOIN \"niRuvaZam\" c ON c.\"niRuvaZam_kuRi\" = u.\"niRuvaZam_kuRi\" WHERE u.\"payaZar_kuRi\" = $1 AND u.\"kuqqakY_kuRi\" = $2", [payaZar["payaZar_kuRi"], payaZar["kuqqakY_kuRi"]], pa_;
+    (நீளம்(pa_) == 0) எனில் { திரும்பு vitY_pizY(404, "பயனர் இல்லை  (no such user)"); }
+    திரும்பு { nilYk_kuRi: 200, vitY_utal: { payaZar: { payaZar_kuRi: payaZar["payaZar_kuRi"], peyar: pa_[0].kAtci_peyar, uLnuzYvu: pa_[0].uLnuzYvu }, niRuvaZam: { niRuvaZam_kuRi: payaZar["niRuvaZam_kuRi"], peyar: pa_[0].peyar, mAnilam_kuRiccol: pa_[0].mAnilam_kuRiccol },
+                                              urimYkaL: புலம்_அல்லது(payaZar, "urimYkaL", []), iZRYya_nAL: iZRYya_nAL_peRu(payaZar) } };
+}

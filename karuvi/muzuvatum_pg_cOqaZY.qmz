@@ -1,0 +1,299 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Isha Maruff and Esan Maruff
+// __karuvi/muzuvatum_pg_cOqaZY.qmz — sign-in, permissions, masters, document lists, the dashboard, accounting and pharmacy, against a REAL PostgreSQL__
+// __Run:  NIVAQI_DB="host=127.0.0.1 port=54329 dbname=nivaqi user=nivaqi password=dev-only"  ETAMIL_JWT_SECRET=<any test secret>__
+// __      ETAMIL_PATH=<eTamil_lang with nUlakam>  etamil --vm karuvi/muzuvatum_pg_cOqaZY.qmz__
+// __Everything runs in ONE transaction that is rolled back. Handlers are called directly (the dispatcher opens its own transaction, which would end ours).__
+
+இறக்கு "nUlakam/cOqaZY/cOqaZY.qmz";
+இறக்கு "../atiqqaLam/atiqqaLam_kaLam.qmz";
+இறக்கு "../vaNikam/vaNikam_vazi.qmz";
+
+செயல் eNNu(kELvi, aLavurukkaL) {
+    தளம்_வினா kELvi, aLavurukkaL, va_;
+    திரும்பு va_[0].n;
+}
+
+Ottam = cOqaZY_qotakkam("PostgreSQL — the whole pharmacy");
+kaLam_iNY();
+kaLam_parivarqqaZY_qotawku(1, 1);
+nirvAki = { kuqqakY_kuRi: 1, niRuvaZam_kuRi: 1, payaZar_kuRi: 1, urimYkaL: ["*"] };
+iZRu_nAL = இன்று();
+nERRu = நாள்_கூட்டு(iZRu_nAL, -1);
+
+// __--- test data: tax rate, a drug schedule, two vendors, products, people ----------------------------------------------__
+தளம்_செய் "INSERT INTO \"varivIqam\" (\"kuqqakY_kuRi\", \"eceseZ\", \"vIqam_urY\", \"natYmuRY_muqal\", \"caripArkkappattaqu\", \"mUlam\") VALUES (1, 'TEST-HSN', '12', '2026-01-01', FALSE, 'test data only')", [];
+தளம்_செய் "INSERT INTO \"marunqu_attavaNY\" (\"kuRiccol\", \"kuqqakY_kuRi\", \"qEvYppatum_marunquccIttu\", \"paqivEtu_qEvY\", \"caripArkkappattaqu\", \"mUlam\", \"natYmuRY_muqal\") VALUES ('TEST-RX', 1, TRUE, TRUE, FALSE, 'test data only', '2026-01-01')", [];
+தளம்_வினா "INSERT INTO \"pawkALi\" (\"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"peyar\", \"iZam\", \"mAnilam_kuRiccol\", \"marunqu_urima_eN\", \"marunqu_urima_varY\") VALUES (1, 1, 'Licensed vendor', 'vendor', '33', 'TEST-LIC', '2030-12-31') RETURNING \"pawkALi_kuRi\"", [], vi;
+viRpaZYyALar = vi[0].pawkALi_kuRi;
+katavuccol = "correct horse battery";
+maRYyItu = கடவுச்சொல்_மறை(katavuccol);
+தளம்_வினா "INSERT INTO \"payaZpAttup_payaZar\" (\"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"uLnuzYvu\", \"kAtci_peyar\", \"katavuccol_curukkam\") VALUES (1, 1, 'asha', 'Asha', $1) RETURNING \"payaZar_kuRi\"", [maRYyItu], u1;
+தளம்_வினா "INSERT INTO \"payaZpAttup_payaZar\" (\"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"uLnuzYvu\", \"kAtci_peyar\", \"katavuccol_curukkam\", \"iyakkam\") VALUES (1, 1, 'gone', 'Gone', $1, FALSE) RETURNING \"payaZar_kuRi\"", [maRYyItu], u2;
+தளம்_செய் "INSERT INTO \"payaZar_pAqqiram\" (\"payaZar_kuRi\", \"pAqqiram_kuRi\") SELECT $1, \"pAqqiram_kuRi\" FROM \"pAqqiram\" WHERE \"kuqqakY_kuRi\" = 1 AND \"peyar\" = 'marunqALar'", [u1[0].payaZar_kuRi];
+
+// __--- 1. sign-in ----------------------------------------------------------------------------------------------------------__
+Ottam = camam(Ottam, nuzYvu_cey([1]).nilYk_kuRi, 400, "a request that is a list is refused");
+Ottam = camam(Ottam, nuzYvu_cey({ uLnuzYvu: 5, katavuccol: "x" }).nilYk_kuRi, 400, "a numeric login is refused");
+qavaRu_vitY = nuzYvu_cey({ uLnuzYvu: "nobody", katavuccol: "whatever" });
+Ottam = camam(Ottam, qavaRu_vitY.nilYk_kuRi, 401, "an unknown login is refused");
+qavaRu_katavuccol = nuzYvu_cey({ uLnuzYvu: "asha", katavuccol: "wrong" });
+Ottam = camam(Ottam, qavaRu_katavuccol.nilYk_kuRi, 401, "a wrong password is refused");
+Ottam = camam(Ottam, qavaRu_katavuccol.vitY_utal, qavaRu_vitY.vitY_utal, "with the SAME answer as an unknown login (nothing tells a guesser which was wrong)");
+Ottam = camam(Ottam, nuzYvu_cey({ uLnuzYvu: "gone", katavuccol: katavuccol }).nilYk_kuRi, 401, "an inactive user cannot sign in even with the right password");
+Ottam = camam(Ottam, eNNu("SELECT \"qOlvi_muyaRcikaL\" AS n FROM \"payaZpAttup_payaZar\" WHERE \"uLnuzYvu\" = 'asha'", []), 1, "the wrong attempt was counted");
+nallaqu = nuzYvu_cey({ uLnuzYvu: "asha", katavuccol: katavuccol });
+Ottam = camam(Ottam, nallaqu.nilYk_kuRi, 200, "the right password signs in");
+Ottam = camam(Ottam, eNNu("SELECT \"qOlvi_muyaRcikaL\" AS n FROM \"payaZpAttup_payaZar\" WHERE \"uLnuzYvu\" = 'asha'", []), 0, "and clears the count");
+Ottam = camam(Ottam, nallaqu.vitY_utal.niRuvaZam.peyar, "Demo Pharmacy", "the reply names the company");
+Ottam = uRuqicey(Ottam, நீளம்(nallaqu.vitY_utal.urimYkaL) > 3, "and carries the permissions of the user's roles");
+A = awkIkAram("Bearer " & nallaqu.vitY_utal.cIttu);
+Ottam = uRuqicey(Ottam, சரியா(A), "the token it returns is accepted");
+marunqALar = மதிப்பு(A);
+Ottam = uRuqicey(Ottam, urimY_uNtA(marunqALar, "viRpaZY.uruvAkku"), "a pharmacist may sell");
+Ottam = uRuqicey(Ottam, இல்லை urimY_uNtA(marunqALar, "kaNakku.paqivu"), "but may not post a journal entry");
+Ottam = uRuqicey(Ottam, urimY_uNtA(nirvAki, "kaNakku.paqivu"), "an administrator (*) may do anything");
+Ottam = camam(Ottam, vazi_kYyAL("Bearer " & nallaqu.vitY_utal.cIttu, "{}", "journal_create").nilYk_kuRi, 403, "the dispatcher refuses a write the user has no permission for, before reading the body");
+Ottam = camam(Ottam, vazi_pati("Bearer " & nallaqu.vitY_utal.cIttu, {}, "accounts").nilYk_kuRi, 403, "and a read too");
+ஒவ்வொரு oru_muRY இல் [1, 2, 3, 4, 5] { nuzYvu_cey({ uLnuzYvu: "asha", katavuccol: "wrong" }); }
+pUttu = nuzYvu_cey({ uLnuzYvu: "asha", katavuccol: katavuccol });
+Ottam = camam(Ottam, pUttu.nilYk_kuRi, 423, "after five wrong attempts the account is locked, even for the right password");
+தளம்_செய் "UPDATE \"payaZpAttup_payaZar\" SET \"qOlvi_muyaRcikaL\" = 0, \"pUttiya_until\" = NULL WHERE \"uLnuzYvu\" = 'asha'", [];
+
+// __--- 2. products ----------------------------------------------------------------------------------------------------------__
+pa1 = paNtam_uruvAkku(nirvAki, { eskEyu: "T-PARA", peyar: "Test paracetamol", eceseZ: "TEST-HSN", maRuANY_nilY: 50, marunqu: { kalavY: "paracetamol", vIriyam: "500 mg", marunqaLavu_pativam: "tablet", poquppeyar_peyar: "Paracetamol" } });
+Ottam = camam(Ottam, pa1.nilYk_kuRi, 201, "a drug is created");
+pa2 = paNtam_uruvAkku(nirvAki, { eskEyu: "T-PARB", peyar: "Test paracetamol brand B", eceseZ: "TEST-HSN", marunqu: { kalavY: "paracetamol", vIriyam: "500 mg", marunqaLavu_pativam: "tablet" } });
+pa3 = paNtam_uruvAkku(nirvAki, { eskEyu: "T-RX", peyar: "Test scheduled", eceseZ: "TEST-HSN", marunqu: { kalavY: "xyzine", vIriyam: "5 mg", marunqaLavu_pativam: "tablet", attavaNY_kuRiccol: "TEST-RX" } });
+pa4 = paNtam_uruvAkku(nirvAki, { eskEyu: "T-SOAP", peyar: "Test soap", eceseZ: "TEST-HSN", pattYkkuRi: "8900000000001" });
+po1 = pa1.vitY_utal.paNtam_kuRi; po2 = pa2.vitY_utal.paNtam_kuRi; po3 = pa3.vitY_utal.paNtam_kuRi; po4 = pa4.vitY_utal.paNtam_kuRi;
+Ottam = camam(Ottam, pa2.nilYk_kuRi + pa3.nilYk_kuRi + pa4.nilYk_kuRi, 603, "so are the others, a scheduled one and a plain one");
+Ottam = camam(Ottam, paNtam_uruvAkku(nirvAki, { eskEyu: "T-PARA", peyar: "Again", eceseZ: "TEST-HSN" }).nilYk_kuRi, 409, "a duplicate SKU is refused");
+Ottam = camam(Ottam, paNtam_uruvAkku(nirvAki, { eskEyu: "T-X1", peyar: "Again", eceseZ: "TEST-HSN", pattYkkuRi: "8900000000001" }).nilYk_kuRi, 409, "a duplicate barcode is refused");
+Ottam = camam(Ottam, paNtam_uruvAkku(nirvAki, { eskEyu: "T-X2", peyar: "No rate", eceseZ: "NO-RATE" }).nilYk_kuRi, 422, "an HSN with no tax rate is refused: the product could never be sold");
+Ottam = camam(Ottam, paNtam_uruvAkku(nirvAki, { eskEyu: "T-X3", peyar: "Bad schedule", eceseZ: "TEST-HSN", marunqu: { kalavY: "a", vIriyam: "b", marunqaLavu_pativam: "c", attavaNY_kuRiccol: "NOPE" } }).nilYk_kuRi, 422, "an unknown drug schedule is refused");
+Ottam = camam(Ottam, paNtam_uruvAkku(nirvAki, { eskEyu: 5, peyar: "x", eceseZ: "TEST-HSN" }).nilYk_kuRi, 400, "a numeric SKU is refused");
+Ottam = camam(Ottam, paNtam_uruvAkku(nirvAki, { eskEyu: "T-X4", peyar: "x", eceseZ: "TEST-HSN", maRuANY_nilY: -1 }).nilYk_kuRi, 400, "a negative reorder level is refused");
+Ottam = camam(Ottam, paNtam_uruvAkku(nirvAki, { eskEyu: "T-X5", peyar: "x", eceseZ: "TEST-HSN", aZumaqi_oRRY: "yes" }).nilYk_kuRi, 400, "a text boolean is refused");
+Ottam = camam(Ottam, paNtam_uruvAkku(nirvAki, { eskEyu: "T-X6", peyar: "x", eceseZ: "TEST-HSN", marunqu: { kalavY: 1, vIriyam: "b", marunqaLavu_pativam: "c" } }).nilYk_kuRi, 400, "a numeric composition is refused");
+Ottam = camam(Ottam, paNtam_uruvAkku(nirvAki, [1]).nilYk_kuRi, 400, "a request that is a list is refused");
+
+patti = paNtam_pattiyal(nirvAki, { qEtal: "paracetamol" });
+Ottam = camam(Ottam, patti.nilYk_kuRi, 200, "the product list answers");
+Ottam = camam(Ottam, patti.vitY_utal.moqqam, 2, "a search finds both paracetamols");
+Ottam = uRuqicey(Ottam, patti.vitY_utal.nirYkaL[0].marunqA, "and says they are drugs");
+Ottam = camam(Ottam, paNtam_pattiyal(nirvAki, { qEtal: "8900000000001" }).vitY_utal.moqqam, 1, "a barcode finds its product");
+Ottam = camam(Ottam, paNtam_pattiyal(nirvAki, { qEtal: "Test", ellY: "2", pakkam: "1" }).vitY_utal.nirYkaL, paNtam_pattiyal(nirvAki, { qEtal: "Test", ellY: "2" }).vitY_utal.nirYkaL, "limit and page are honoured");
+Ottam = camam(Ottam, நீளம்(paNtam_pattiyal(nirvAki, { qEtal: "Test", ellY: "2" }).vitY_utal.nirYkaL), 2, "two to a page");
+Ottam = camam(Ottam, paNtam_pattiyal(nirvAki, { ellY: "0" }).nilYk_kuRi, 400, "limit 0 is refused");
+Ottam = camam(Ottam, paNtam_pattiyal(nirvAki, { ellY: "201" }).nilYk_kuRi, 400, "limit over 200 is refused");
+Ottam = camam(Ottam, paNtam_pattiyal(nirvAki, { qEtal: "x'; DROP TABLE product; --" }).nilYk_kuRi, 200, "SQL in the search is just text");
+Ottam = camam(Ottam, paNtam_pattiyal(nirvAki, { qEtal: 5 }).nilYk_kuRi, 400, "a search that is not text is refused");
+
+// __--- 3. partners --------------------------------------------------------------------------------------------------------__
+Ottam = camam(Ottam, pawkALi_uruvAkku(nirvAki, { peyar: "Nostate vendor", iZam: "vendor" }).nilYk_kuRi, 422, "a vendor with no state code is refused");
+vAtikkY = pawkALi_uruvAkku(nirvAki, { peyar: "Test customer", iZam: "customer", qolYpEci: "9000000001", mAnilam_kuRiccol: "33" });
+Ottam = camam(Ottam, vAtikkY.nilYk_kuRi, 201, "a customer is created");
+Ottam = camam(Ottam, pawkALi_uruvAkku(nirvAki, { peyar: "Both", iZam: "both", mAnilam_kuRiccol: "29" }).nilYk_kuRi, 201, "so is one who is both");
+Ottam = camam(Ottam, pawkALi_uruvAkku(nirvAki, { peyar: "x", iZam: "alien" }).nilYk_kuRi, 400, "an unknown kind is refused");
+Ottam = camam(Ottam, pawkALi_uruvAkku(nirvAki, { peyar: "x", iZam: "customer", marunqu_urima_varY: "garbage" }).nilYk_kuRi, 400, "a licence end date that is not a date is refused");
+Ottam = camam(Ottam, pawkALi_uruvAkku(nirvAki, { peyar: "x", iZam: "customer", varavu_ellY: -5 }).nilYk_kuRi, 400, "a negative credit limit is refused");
+Ottam = camam(Ottam, pawkALi_pattiyal(nirvAki, { iZam: "vendor" }).vitY_utal.moqqam, 2, "the vendor list holds the licensed vendor and the one who is both");
+Ottam = camam(Ottam, pawkALi_pattiyal(nirvAki, { iZam: "customer", qEtal: "Test" }).vitY_utal.moqqam, 1, "a customer search");
+Ottam = camam(Ottam, pawkALi_pattiyal(nirvAki, { iZam: "other" }).nilYk_kuRi, 400, "an unknown list kind is refused");
+
+// __--- 4. stock comes in, goes out; the lists and the dashboard read it -----------------------------------------------------__
+செயல் vAwku(payaZar_, kuRippu_, poruL_, lAt_, kAlAvaqi_, aLavu_) {
+    திரும்பு ko_cey(payaZar_, { viRpaZYyALar_kuRi: viRpaZYyALar, viRpaZYyALar_kuRippu: kuRippu_, pattiyalitta_nAL: இன்று(), varikaL: [{ paNtam_kuRi: poruL_, lAt_eN: lAt_, kAlAvaqi_nAL: kAlAvaqi_, aLavu: aLavu_, vIqam: 3000, emArpi: 5000 }] });
+}
+nAL20 = நாள்_கூட்டு(iZRu_nAL, 20);
+pil1 = vAwku(nirvAki, "TV-1", po1, "L1", "2030-06-30", 100);
+Ottam = camam(Ottam, pil1.nilYk_kuRi, 200, "stock of the first paracetamol is bought");
+pil2 = vAwku(nirvAki, "TV-2", po2, "L2", "2030-06-30", 40);
+pil3 = vAwku(nirvAki, "TV-3", po3, "L3", "2030-06-30", 20);
+pil4 = vAwku(nirvAki, "TV-4", po4, "L4", nAL20, 10);
+Ottam = camam(Ottam, pil2.nilYk_kuRi + pil3.nilYk_kuRi + pil4.nilYk_kuRi, 600, "and the others");
+Ottam = camam(Ottam, paNtam_pattiyal(nirvAki, { qEtal: "T-PARA" }).vitY_utal.nirYkaL[0].kYyiruppu, 100, "the product list shows the stock");
+Ottam = camam(Ottam, paNtam_pattiyal(nirvAki, { qEtal: "T-PARA" }).vitY_utal.nirYkaL[0].emArpi, 5000, "and the price of the batch that sells first");
+Ottam = camam(Ottam, paNtam_pattiyal(nirvAki, { qEtal: "T-PARA" }).vitY_utal.nirYkaL[0].atuqqa_kAlAvaqi, "2030-06-30", "and its expiry");
+qokuqikaL = qokuqi_pattiyal(nirvAki, { paNtam_kuRi: "" & po4 });
+Ottam = camam(Ottam, நீளம்(qokuqikaL.vitY_utal.nirYkaL), 1, "the batch list shows the batch with stock");
+Ottam = camam(Ottam, qokuqikaL.vitY_utal.nirYkaL[0].nAtkaL_mIqi, 20, "with its days left");
+Ottam = camam(Ottam, qokuqikaL.vitY_utal.nirYkaL[0].pirivu, "30", "and its band");
+Ottam = camam(Ottam, qokuqi_pattiyal(nirvAki, { paNtam_kuRi: "x" }).nilYk_kuRi, 400, "a product_id that is not a number is refused");
+Ottam = camam(Ottam, alaku_pattiyal(nirvAki, {}).nilYk_kuRi, 200, "the unit list answers");
+
+viR1 = viR_cey(nirvAki, { varikaL: [{ paNtam_kuRi: po1, aLavu: 30 }], celuqqal: "cash", vAtikkYyALar_kuRi: vAtikkY.vitY_utal.pawkALi_kuRi });
+Ottam = camam(Ottam, viR1.nilYk_kuRi, 200, "a sale of 30 to a named customer");
+cIttu = { maruqquvar_peyar: "Dr Test", maruqquvar_paqiveN: "TEST-REG", nOyALi_peyar: "Test Patient", vazawkiya_nAL: iZRu_nAL, paNtam_kuRikaL: [po3] };
+viR2 = viR_cey(nirvAki, { varikaL: [{ paNtam_kuRi: po3, aLavu: 2 }], marunquccIttu: cIttu, celuqqal: "upi" });
+Ottam = camam(Ottam, viR2.nilYk_kuRi, 200, "a scheduled sale with a prescription");
+
+pattiyal_viZA = vilYppattiyal_pattiyal(nirvAki, {});
+Ottam = camam(Ottam, pattiyal_viZA.vitY_utal.moqqam, 2, "the invoice list holds both sales");
+Ottam = camam(Ottam, pattiyal_viZA.vitY_utal.nirYkaL[0].AvaNa_eN, viR2.vitY_utal.AvaNa_eN, "newest first");
+Ottam = camam(Ottam, pattiyal_viZA.vitY_utal.celuqqavENtiyaqu, viR1.vitY_utal.celuqqavENtiyaqu + viR2.vitY_utal.celuqqavENtiyaqu, "and the list's total is the sum of what they stored");
+Ottam = camam(Ottam, pattiyal_viZA.vitY_utal.nirYkaL[1].vAtikkYyALar, "Test customer", "the customer is named");
+Ottam = camam(Ottam, pattiyal_viZA.vitY_utal.nirYkaL[0].vazimuRY, "upi", "and the way it was paid");
+Ottam = camam(Ottam, vilYppattiyal_pattiyal(nirvAki, { qEtal: viR1.vitY_utal.AvaNa_eN }).vitY_utal.moqqam, 1, "an invoice number finds its invoice");
+Ottam = camam(Ottam, vilYppattiyal_pattiyal(nirvAki, { muqal: "2999-01-01" }).vitY_utal.moqqam, 0, "a period with no sales is empty");
+Ottam = camam(Ottam, vilYppattiyal_pattiyal(nirvAki, { muqal: iZRu_nAL, varY: nERRu }).nilYk_kuRi, 400, "from after to is refused");
+vivaram = vilYppattiyal_vivaram(nirvAki, { kuRi: "" & viR1.vitY_utal.vilYppattiyal_kuRi });
+Ottam = camam(Ottam, vivaram.nilYk_kuRi, 200, "an invoice has a page");
+Ottam = camam(Ottam, vivaram.vitY_utal.varikaL[0].paNtam, "Test paracetamol", "with its lines named");
+Ottam = camam(Ottam, vivaram.vitY_utal.varikaL[0].qiruppiya, 0, "nothing returned yet");
+Ottam = camam(Ottam, vivaram.vitY_utal.vilYppattiyal.atippatY + vivaram.vitY_utal.vilYppattiyal.variqqokY_maqqiya + vivaram.vitY_utal.vilYppattiyal.variqqokY_mAnilam, vivaram.vitY_utal.vilYppattiyal.varikaL_moqqam, "the figures are the ones it stored");
+Ottam = camam(Ottam, vilYppattiyal_vivaram(nirvAki, { kuRi: "99999999" }).nilYk_kuRi, 404, "an unknown invoice is a 404");
+Ottam = camam(Ottam, vilYppattiyal_vivaram(nirvAki, { kuRi: "abc" }).nilYk_kuRi, 400, "an id that is not a number is a 400");
+marunqu_vivaram = vilYppattiyal_vivaram(nirvAki, { kuRi: "" & viR2.vitY_utal.vilYppattiyal_kuRi });
+Ottam = camam(Ottam, marunqu_vivaram.vitY_utal.marunquccIttu.nOyALi_peyar, "Test Patient", "a scheduled sale's page shows its prescription");
+
+qirumpal = qivi_cey(nirvAki, { vilYppattiyal_kuRi: viR1.vitY_utal.vilYppattiyal_kuRi, kAraNam: "wrong pack", varikaL: [{ qokuqi_kuRi: vivaram.vitY_utal.varikaL[0].qokuqi_kuRi, aLavu: 5 }] });
+Ottam = camam(Ottam, qirumpal.nilYk_kuRi, 200, "5 of the 30 come back");
+Ottam = camam(Ottam, vilYppattiyal_vivaram(nirvAki, { kuRi: "" & viR1.vitY_utal.vilYppattiyal_kuRi }).vitY_utal.varikaL[0].qiruppiya, 5, "the page now shows 5 returned");
+Ottam = camam(Ottam, நீளம்(viRpaZYq_qiruppap_pattiyal(nirvAki, {}).vitY_utal.nirYkaL), 1, "and the returns list holds the return");
+
+// __vendor bills, payments and the outstanding____
+pat_pattiyal = pattiyal_pattiyal(nirvAki, {});
+Ottam = camam(Ottam, pat_pattiyal.vitY_utal.moqqam, 4, "four bills");
+pil1_vivaram = pattiyal_vivaram(nirvAki, { kuRi: "" & pil1.vitY_utal.pattiyal_kuRi });
+Ottam = camam(Ottam, pil1_vivaram.vitY_utal.niluvY, 336000, "a bill's outstanding starts as its whole total");
+Ottam = camam(Ottam, pil1_vivaram.vitY_utal.varikaL[0].kYyiruppu, 75, "and its line shows what is still on hand: 100 bought, 30 sold, 5 came back");
+
+muZ_celuqqal = celuqqal_cey(nirvAki, { pattiyal_kuRi: pil1.vitY_utal.pattiyal_kuRi, qokY: 100000, vazimuRY: "cash", kuRippIttu: "cheque 1", maRumuyaRciq_qiRavu: "PAY-1" });
+Ottam = camam(Ottam, muZ_celuqqal.nilYk_kuRi, 201, "a part payment to the vendor is accepted");
+Ottam = camam(Ottam, muZ_celuqqal.vitY_utal.AvaNa_eN, "PY/2026-27/000001", "with its own number");
+Ottam = camam(Ottam, muZ_celuqqal.vitY_utal.niluvY, 236000, "the outstanding falls by what was paid");
+mIL_celuqqal = celuqqal_cey(nirvAki, { pattiyal_kuRi: pil1.vitY_utal.pattiyal_kuRi, qokY: 100000, vazimuRY: "cash", maRumuyaRciq_qiRavu: "PAY-1" });
+Ottam = camam(Ottam, mIL_celuqqal.vitY_utal.AvaNa_eN, "PY/2026-27/000001", "a retried key answers with the same payment");
+Ottam = camam(Ottam, eNNu("SELECT count(*) AS n FROM \"celuqqal\"", []), 1, "and nothing was paid twice");
+Ottam = camam(Ottam, celuqqal_cey(nirvAki, { pattiyal_kuRi: pil1.vitY_utal.pattiyal_kuRi, qokY: 236001, vazimuRY: "bank" }).nilYk_kuRi, 409, "paying more than is owed is refused");
+Ottam = camam(Ottam, celuqqal_cey(nirvAki, { pattiyal_kuRi: pil1.vitY_utal.pattiyal_kuRi, qokY: 0, vazimuRY: "bank" }).nilYk_kuRi, 400, "a payment of nothing is refused");
+Ottam = camam(Ottam, celuqqal_cey(nirvAki, { pattiyal_kuRi: pil1.vitY_utal.pattiyal_kuRi, qokY: 10, vazimuRY: "cheque" }).nilYk_kuRi, 400, "an unknown method is refused");
+Ottam = camam(Ottam, celuqqal_cey(nirvAki, { pattiyal_kuRi: 99999999, qokY: 10, vazimuRY: "cash" }).nilYk_kuRi, 404, "a bill that does not exist");
+Ottam = camam(Ottam, celuqqal_cey(nirvAki, { pattiyal_kuRi: "1", qokY: 10, vazimuRY: "cash" }).nilYk_kuRi, 400, "a text bill id is refused");
+Ottam = camam(Ottam, celuqqal_cey(nirvAki, { pattiyal_kuRi: pil1.vitY_utal.pattiyal_kuRi, qokY: 10.5, vazimuRY: "cash" }).nilYk_kuRi, 400, "a fractional amount is refused");
+vawki_celuqqal = celuqqal_cey(nirvAki, { pattiyal_kuRi: pil1.vitY_utal.pattiyal_kuRi, qokY: 236000, vazimuRY: "bank" });
+Ottam = camam(Ottam, vawki_celuqqal.vitY_utal.niluvY, 0, "the rest, by bank");
+Ottam = camam(Ottam, eNNu("SELECT count(*) AS n FROM \"viRpaZYyALar_pattiyal\" WHERE \"nilYmY\" = 'paid' AND \"AvaNa_eN\" = $1", [pil1.vitY_utal.pattiyal_eN]), 1, "the bill is now paid");
+Ottam = camam(Ottam, celuqqal_cey(nirvAki, { pattiyal_kuRi: pil1.vitY_utal.pattiyal_kuRi, qokY: 1, vazimuRY: "cash" }).nilYk_kuRi, 409, "and nothing more can be paid on it");
+Ottam = camam(Ottam, eNNu("SELECT COALESCE(SUM(l.\"paRRu\"), 0)::bigint AS n FROM \"nAtkuRippu\" j JOIN \"nAtkuRippu_varicY\" l ON l.\"nAtkuRippu_kuRi\" = j.\"nAtkuRippu_kuRi\" JOIN \"kaNakku\" a ON a.\"kaNakku_kuRi\" = l.\"kaNakku_kuRi\" WHERE j.\"AvaNa_eN\" = 'PY/2026-27/000002' AND a.\"kuRiccol\" = '2000'", []), 236000, "ledger: the vendor account is debited what was paid");
+Ottam = camam(Ottam, eNNu("SELECT COALESCE(SUM(l.\"varavu\"), 0)::bigint AS n FROM \"nAtkuRippu\" j JOIN \"nAtkuRippu_varicY\" l ON l.\"nAtkuRippu_kuRi\" = j.\"nAtkuRippu_kuRi\" JOIN \"kaNakku\" a ON a.\"kaNakku_kuRi\" = l.\"kaNakku_kuRi\" WHERE j.\"AvaNa_eN\" = 'PY/2026-27/000002' AND a.\"kuRiccol\" = '1100'", []), 236000, "and the bank account credited, not cash");
+Ottam = camam(Ottam, நீளம்(celuqqal_pattiyal(nirvAki, {}).vitY_utal.nirYkaL), 2, "the payments list holds both payments");
+pil2_qirumpal = qiko_cey(nirvAki, { pattiyal_kuRi: pil2.vitY_utal.pattiyal_kuRi, kAraNam: "damaged", varikaL: [{ qokuqi_kuRi: pil2.vitY_utal.varikaL[0].qokuqi_kuRi, aLavu: 10 }] });
+Ottam = camam(Ottam, pil2_qirumpal.nilYk_kuRi, 200, "10 of the second bill's goods go back to the vendor");
+Ottam = camam(Ottam, pattiyal_vivaram(nirvAki, { kuRi: "" & pil2.vitY_utal.pattiyal_kuRi }).vitY_utal.niluvY, pil2.vitY_utal.moqqam - pil2_qirumpal.vitY_utal.moqqam, "the outstanding is the bill less what went back");
+Ottam = camam(Ottam, நீளம்(koLmuqal_qiruppap_pattiyal(nirvAki, {}).vitY_utal.nirYkaL), 1, "and the purchase returns list holds it");
+Ottam = camam(Ottam, pattiyal_vivaram(nirvAki, { kuRi: "99999999" }).nilYk_kuRi, 404, "an unknown bill is a 404");
+
+// __--- 5. the dashboard agrees with the rows it summarises --------------------------------------------------------------------__
+mukappu = mukappu_cey(nirvAki, {});
+Ottam = camam(Ottam, mukappu.nilYk_kuRi, 200, "the dashboard answers");
+mu = mukappu.vitY_utal;
+Ottam = camam(Ottam, mu.iZRYya_viRpaZY.celuqqavENtiyaqu, viR1.vitY_utal.celuqqavENtiyaqu + viR2.vitY_utal.celuqqavENtiyaqu, "today's sales are the two sales (returns are shown on their own)");
+Ottam = camam(Ottam, mu.iZRYya_viRpaZY.eNNikkY, 2, "two vilYppattiyalkaL today");
+Ottam = camam(Ottam, mu.mAqa_viRpaZY.celuqqavENtiyaqu, mu.iZRYya_viRpaZY.celuqqavENtiyaqu, "the month so far is today (it is the only day with sales)");
+Ottam = camam(Ottam, mu.carakku_maqippu.peRumaqi, a_carakku_maqippu(nirvAki, {}).vitY_utal.moqqam_peRumaqi, "stock value is the valuation report's total");
+Ottam = camam(Ottam, mu.virYvil_kAlAvaqi.qokuqikaL, 1, "one batch expires within 30 days");
+Ottam = camam(Ottam, mu.kAlAvaqi_maqippu.qokuqikaL, 0, "none has expired");
+தளம்_வினா "SELECT COALESCE(SUM(\"moqqam\"), 0)::bigint AS \"pattiyalitta\" FROM \"viRpaZYyALar_pattiyal\"", [], pil_moqqam;
+தளம்_வினா "SELECT COALESCE(SUM(\"qokY\"), 0)::bigint AS \"celuqqiya\" FROM \"celuqqal\"", [], celuqqiyaqu;
+தளம்_வினா "SELECT COALESCE(SUM(\"moqqam\"), 0)::bigint AS back FROM \"koLmuqal_qiruppam\"", [], qirumpiyaqu;
+Ottam = camam(Ottam, mu.celuqqavENtiya_niluvY, pil_moqqam[0].pattiyalitta - celuqqiyaqu[0].celuqqiya - qirumpiyaqu[0].back, "what is owed to vendors is billed less paid less returned");
+Ottam = camam(Ottam, நீளம்(mu.pOkku), 7, "the trend has seven days");
+Ottam = camam(Ottam, mu.pOkku[6].celuqqavENtiyaqu, mu.iZRYya_viRpaZY.celuqqavENtiyaqu, "the last of them is today");
+Ottam = uRuqicey(Ottam, நீளம்(mu.muqaZmY_paNtawkaL) >= 1, "there are top products");
+Ottam = camam(Ottam, நீளம்(mu.aNmYya), 2, "and recent vilYppattiyalkaL");
+Ottam = camam(Ottam, நீளம்(mu.kuRYnqa_iruppu), 0, "nothing is below its reorder level (100 held against 50)");
+தளம்_செய் "UPDATE \"paNtam\" SET \"maRuANY_nilY\" = 500 WHERE \"paNtam_kuRi\" = $1", [po1];
+Ottam = camam(Ottam, நீளம்(mukappu_cey(nirvAki, {}).vitY_utal.kuRYnqa_iruppu), 1, "raise the reorder level and it is listed");
+
+// __--- 6. accounting -----------------------------------------------------------------------------------------------------------__
+kaNakkukaL = kaNakku_pattiyal(nirvAki, {});
+Ottam = camam(Ottam, kaNakkukaL.nilYk_kuRi, 200, "the chart answers");
+Ottam = uRuqicey(Ottam, நீளம்(kaNakkukaL.vitY_utal.nirYkaL) >= 14, "with the demo accounts");
+paRRu_moqqam = 0; varavu_moqqam = 0;
+ஒவ்வொரு oru_kaNakku இல் kaNakkukaL.vitY_utal.nirYkaL { paRRu_moqqam = paRRu_moqqam + oru_kaNakku.paRRu; varavu_moqqam = varavu_moqqam + oru_kaNakku.varavu; }
+Ottam = camam(Ottam, paRRu_moqqam, varavu_moqqam, "the debits and credits of all accounts are equal");
+Ottam = uRuqicey(Ottam, paRRu_moqqam > 0, "and not both nothing");
+nAtku = nAtkuRippu_pattiyal(nirvAki, {});
+Ottam = uRuqicey(Ottam, nAtku.vitY_utal.moqqam >= 8, "the journal lists the entries the documents posted");
+Ottam = camam(Ottam, nAtkuRippu_pattiyal(nirvAki, { qEtal: pil1.vitY_utal.pattiyal_eN }).vitY_utal.moqqam, 3, "a bill number finds its entry and the two payments that name it");
+Ottam = camam(Ottam, nAtkuRippu_pattiyal(nirvAki, { muqal: "2999-01-01" }).vitY_utal.moqqam, 0, "a period with no entries is empty");
+uLLItu = nAtkuRippu_vivaram(nirvAki, { kuRi: "" & nAtku.vitY_utal.nirYkaL[0].nAtkuRippu_kuRi });
+Ottam = camam(Ottam, uLLItu.nilYk_kuRi, 200, "an entry has a page");
+Ottam = uRuqicey(Ottam, நீளம்(uLLItu.vitY_utal.varikaL) >= 2, "with its lines");
+Ottam = camam(Ottam, nAtkuRippu_vivaram(nirvAki, { kuRi: "99999999" }).nilYk_kuRi, 404, "an unknown entry is a 404");
+
+aRikkY = kaNakku_aRikkY_cey(nirvAki, { kuRi: "1000", muqal: iZRu_nAL, varY: iZRu_nAL });
+Ottam = camam(Ottam, aRikkY.nilYk_kuRi, 200, "the cash account's statement answers");
+Ottam = camam(Ottam, aRikkY.vitY_utal.qotakka_iruppu, 0, "nothing before today");
+nikaram = 0;
+ஒவ்வொரு oru_vari இல் aRikkY.vitY_utal.varikaL { nikaram = nikaram + oru_vari.paRRu - oru_vari.varavu; }
+Ottam = camam(Ottam, aRikkY.vitY_utal.iRuqi_iruppu, aRikkY.vitY_utal.qotakka_iruppu + nikaram, "closing is opening plus the net of the lines (cash is a debit account)");
+Ottam = camam(Ottam, aRikkY.vitY_utal.varikaL[நீளம்(aRikkY.vitY_utal.varikaL) - 1].iruppu, aRikkY.vitY_utal.iRuqi_iruppu, "the last line's running balance is the closing balance");
+nALY_aRikkY = kaNakku_aRikkY_cey(nirvAki, { kuRi: "1000", muqal: நாள்_கூட்டு(iZRu_nAL, 1), varY: நாள்_கூட்டு(iZRu_nAL, 2) });
+Ottam = camam(Ottam, nALY_aRikkY.vitY_utal.qotakka_iruppu, aRikkY.vitY_utal.iRuqi_iruppu, "tomorrow's statement opens where today's closes");
+Ottam = camam(Ottam, நீளம்(nALY_aRikkY.vitY_utal.varikaL), 0, "with no lines");
+Ottam = camam(Ottam, kaNakku_aRikkY_cey(nirvAki, { kuRi: "9999", muqal: iZRu_nAL, varY: iZRu_nAL }).nilYk_kuRi, 404, "an unknown account is a 404");
+Ottam = camam(Ottam, kaNakku_aRikkY_cey(nirvAki, { kuRi: "1000", muqal: iZRu_nAL }).nilYk_kuRi, 400, "a statement needs both dates");
+kataZ_aRikkY = kaNakku_aRikkY_cey(nirvAki, { kuRi: "2000", muqal: iZRu_nAL, varY: iZRu_nAL });
+Ottam = camam(Ottam, kataZ_aRikkY.vitY_utal.iRuqi_iruppu, mu.celuqqavENtiya_niluvY, "the vendor account's closing balance (a credit account) is what the dashboard says is owed");
+
+// __a manual entry____
+kYmuRY = nAtkuRippu_uruvAkku(nirvAki, { date: iZRu_nAL, vivaram: "Owner puts in capital", varikaL: [{ kaNakku_kuRiccol: "1000", paRRu: 500000 }, { kaNakku_kuRiccol: "3000", varavu: 500000 }] });
+Ottam = camam(Ottam, kYmuRY.nilYk_kuRi, 201, "a balanced manual entry is posted");
+Ottam = camam(Ottam, kYmuRY.vitY_utal.AvaNa_eN, "JV/2026-27/000001", "with its own number");
+Ottam = camam(Ottam, nAtkuRippu_uruvAkku(nirvAki, { date: iZRu_nAL, vivaram: "Unbalanced", varikaL: [{ kaNakku_kuRiccol: "1000", paRRu: 500 }, { kaNakku_kuRiccol: "3000", varavu: 400 }] }).nilYk_kuRi, 422, "an entry that does not balance is refused");
+Ottam = camam(Ottam, nAtkuRippu_uruvAkku(nirvAki, { date: iZRu_nAL, vivaram: "Unknown", varikaL: [{ kaNakku_kuRiccol: "1000", paRRu: 500 }, { kaNakku_kuRiccol: "9999", varavu: 500 }] }).nilYk_kuRi, 422, "an unknown account is refused");
+Ottam = camam(Ottam, nAtkuRippu_uruvAkku(nirvAki, { date: iZRu_nAL, vivaram: "Both", varikaL: [{ kaNakku_kuRiccol: "1000", paRRu: 500, varavu: 500 }, { kaNakku_kuRiccol: "3000", varavu: 0, paRRu: 0 }] }).nilYk_kuRi, 400, "a line that is both debit and credit, or neither, is refused");
+Ottam = camam(Ottam, nAtkuRippu_uruvAkku(nirvAki, { date: iZRu_nAL, vivaram: "One", varikaL: [{ kaNakku_kuRiccol: "1000", paRRu: 500 }] }).nilYk_kuRi, 400, "a single line is refused");
+Ottam = camam(Ottam, nAtkuRippu_uruvAkku(nirvAki, { date: நாள்_கூட்டு(iZRu_nAL, 1), vivaram: "Future", varikaL: [{ kaNakku_kuRiccol: "1000", paRRu: 500 }, { kaNakku_kuRiccol: "3000", varavu: 500 }] }).nilYk_kuRi, 422, "a future date is refused");
+Ottam = camam(Ottam, nAtkuRippu_uruvAkku(nirvAki, { date: "garbage", vivaram: "Bad", varikaL: [] }).nilYk_kuRi, 400, "a date that is not a date is refused");
+Ottam = camam(Ottam, nAtkuRippu_uruvAkku(nirvAki, { date: iZRu_nAL, vivaram: "Text", varikaL: [{ kaNakku_kuRiccol: "1000", paRRu: "500" }, { kaNakku_kuRiccol: "3000", varavu: 500 }] }).nilYk_kuRi, 400, "a text amount is refused");
+தளம்_செய் "INSERT INTO \"kAlam\" (\"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"qotawkum_nAL\", \"mutivu_nAL\", \"mUtiya\") VALUES (1, 1, '2020-01-01', '2020-12-31', TRUE)", [];
+Ottam = camam(Ottam, nAtkuRippu_uruvAkku(nirvAki, { date: "2020-06-30", vivaram: "Into a closed period", varikaL: [{ kaNakku_kuRiccol: "1000", paRRu: 500 }, { kaNakku_kuRiccol: "3000", varavu: 500 }] }).nilYk_kuRi, 422, "an entry into a closed period is refused (before the database has to)");
+
+// __a write-off____
+nIkka_qokuqi = pil4.vitY_utal.varikaL[0].qokuqi_kuRi;
+muZ_kYyiruppu = eNNu("SELECT COALESCE(SUM(\"aLavu\"), 0)::bigint AS n FROM \"carakku_nakarvu\" WHERE \"qokuqi_kuRi\" = $1", [nIkka_qokuqi]);
+muZ_kaNakku = eNNu("SELECT COALESCE(SUM(l.\"paRRu\" - l.\"varavu\"), 0)::bigint AS n FROM \"nAtkuRippu_varicY\" l JOIN \"kaNakku\" a ON a.\"kaNakku_kuRi\" = l.\"kaNakku_kuRi\" WHERE a.\"kuRiccol\" = '1200'", []);
+nIkku = carakku_nIkku_cey(nirvAki, { qokuqi_kuRi: nIkka_qokuqi, aLavu: 4, kAraNam: "water damage" });
+Ottam = camam(Ottam, nIkku.nilYk_kuRi, 201, "4 units are written off");
+Ottam = camam(Ottam, nIkku.vitY_utal.nIkka_eN, "WO/2026-27/000001", "with their own number");
+Ottam = camam(Ottam, nIkku.vitY_utal.celavu, 12000, "at the cost they came in at (30.00 each)");
+Ottam = camam(Ottam, eNNu("SELECT COALESCE(SUM(\"aLavu\"), 0)::bigint AS n FROM \"carakku_nakarvu\" WHERE \"qokuqi_kuRi\" = $1", [nIkka_qokuqi]), muZ_kYyiruppu - 4, "stock fell by 4");
+Ottam = camam(Ottam, eNNu("SELECT COALESCE(SUM(l.\"paRRu\" - l.\"varavu\"), 0)::bigint AS n FROM \"nAtkuRippu_varicY\" l JOIN \"kaNakku\" a ON a.\"kaNakku_kuRi\" = l.\"kaNakku_kuRi\" WHERE a.\"kuRiccol\" = '1200'", []), muZ_kaNakku - 12000, "and so did the stock account, by the same value");
+Ottam = camam(Ottam, eNNu("SELECT COALESCE(SUM(l.\"paRRu\"), 0)::bigint AS n FROM \"nAtkuRippu\" j JOIN \"nAtkuRippu_varicY\" l ON l.\"nAtkuRippu_kuRi\" = j.\"nAtkuRippu_kuRi\" JOIN \"kaNakku\" a ON a.\"kaNakku_kuRi\" = l.\"kaNakku_kuRi\" WHERE j.\"AvaNa_eN\" = 'WO/2026-27/000001' AND a.\"kuRiccol\" = '5100'", []), 12000, "ledger: the expiry loss is debited");
+Ottam = camam(Ottam, carakku_nIkku_cey(nirvAki, { qokuqi_kuRi: nIkka_qokuqi, aLavu: 7, kAraNam: "too many" }).nilYk_kuRi, 409, "more than is on hand cannot be written off");
+Ottam = camam(Ottam, carakku_nIkku_cey(nirvAki, { qokuqi_kuRi: nIkka_qokuqi, aLavu: 1 }).nilYk_kuRi, 400, "a write-off needs a reason");
+Ottam = camam(Ottam, carakku_nIkku_cey(nirvAki, { qokuqi_kuRi: nIkka_qokuqi, aLavu: 1, kAraNam: "" }).nilYk_kuRi, 400, "an empty reason is no reason");
+Ottam = camam(Ottam, carakku_nIkku_cey(nirvAki, { qokuqi_kuRi: 99999999, aLavu: 1, kAraNam: "x" }).nilYk_kuRi, 404, "an unknown batch");
+Ottam = camam(Ottam, carakku_nIkku_cey(nirvAki, { qokuqi_kuRi: nIkka_qokuqi, aLavu: 0, kAraNam: "x" }).nilYk_kuRi, 400, "a quantity of zero");
+Ottam = camam(Ottam, carakku_nIkku_cey(nirvAki, { qokuqi_kuRi: "1", aLavu: 1, kAraNam: "x" }).nilYk_kuRi, 400, "a text batch id");
+Ottam = camam(Ottam, a_carakku_maqippu(nirvAki, {}).vitY_utal.oqquppOkiRaqu, மெய், "after all of it the stock still agrees with the ledger");
+Ottam = camam(Ottam, a_iruppAyvu(nirvAki, {}).vitY_utal.camanilY, மெய், "and the trial balance balances");
+
+// __--- 7. pharmacy ----------------------------------------------------------------------------------------------------------__
+mARRukaL = mARRu_pattiyal(nirvAki, { paNtam_kuRi: "" & po1 });
+Ottam = camam(Ottam, mARRukaL.nilYk_kuRi, 200, "substitutes answer");
+Ottam = camam(Ottam, நீளம்(mARRukaL.vitY_utal.nirYkaL), 1, "one drug has the same composition, strength and form");
+Ottam = camam(Ottam, mARRukaL.vitY_utal.nirYkaL[0].paNtam_kuRi, po2, "the other paracetamol");
+Ottam = camam(Ottam, mARRukaL.vitY_utal.nirYkaL[0].emArpi, 5000, "with its price");
+Ottam = camam(Ottam, mARRukaL.vitY_utal.nirYkaL[0].attavaNY_differs, பொய், "and the same schedule");
+Ottam = camam(Ottam, mARRu_pattiyal(nirvAki, { paNtam_kuRi: "" & po3 }).vitY_utal.nirYkaL, [], "a scheduled drug has no substitute here");
+Ottam = camam(Ottam, mARRu_pattiyal(nirvAki, { paNtam_kuRi: "" & po4 }).nilYk_kuRi, 404, "a product that is not a drug has none");
+Ottam = camam(Ottam, mARRu_pattiyal(nirvAki, {}).nilYk_kuRi, 400, "product_id is required");
+attavaNYkaL = attavaNY_pattiyal(nirvAki, {});
+Ottam = camam(Ottam, நீளம்(attavaNYkaL.vitY_utal.nirYkaL), 1, "the schedule table holds the one test row");
+Ottam = camam(Ottam, attavaNYkaL.vitY_utal.nirYkaL[0].caripArkkappattaqu, பொய், "and says it is NOT verified");
+Ottam = camam(Ottam, attavaNYkaL.vitY_utal.nirYkaL[0].paNtawkaL, 1, "and how many products use it");
+cIttukaL = marunquccIttu_pattiyal(nirvAki, {});
+Ottam = camam(Ottam, நீளம்(cIttukaL.vitY_utal.nirYkaL), 1, "the prescriptions list holds the one sale's prescription");
+Ottam = camam(Ottam, cIttukaL.vitY_utal.nirYkaL[0].vilYppattiyalkaL, viR2.vitY_utal.AvaNa_eN, "with the invoice it went with");
+Ottam = camam(Ottam, cIttukaL.vitY_utal.nirYkaL[0].uruppatikaL, "Test scheduled", "and the drug it covered");
+
+kaLam_qirumpu();
+Ottam = camam(Ottam, eNNu("SELECT count(*) AS n FROM \"payaZpAttup_payaZar\" WHERE \"uLnuzYvu\" = 'asha'", []), 0, "after ROLLBACK nothing of this test was kept");
+
+cOqaZY_mutivu(Ottam);

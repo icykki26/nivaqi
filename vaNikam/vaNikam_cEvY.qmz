@@ -1,78 +1,231 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Isha Maruff and Esan Maruff
-// __vaNikam/vaNikam_cEvY.qmz — routes: sales, purchases and returns. Only the route blocks live here (a test cannot import them under --vm).__
-// விற்பனை, கொள்முதல், திருப்ப வழிகள்
+// __வழிகள் — every route of the pharmacy API. Only the route blocks live here (a test cannot import them under --vm).__
 //
-// __POST /api/v1/sales/invoices, /api/v1/purchases/bills, /api/v1/sales/returns, /api/v1/purchases/returns, and six read-only GETs:__
-// __/api/v1/stock/expiring and /api/v1/reports/{stock-valuation, trial-balance, income-statement, balance-sheet, schedule-register}.__
-// __A route may only open the connection, call வழி_கையாள் and send the reply. The work is in vaNikam_vaZi.qmz and the modules it calls__
-// __(viRpanY, koLmutal, tiruppam), each tested against PostgreSQL by a suite in karuvi/.__
+// __A route may only open the connection, call வழி_கையாள் (a write) or வழி_படி (a read) and send the reply. The work is in vaNikam_vazi.qmz and the modules it__
+// __calls, each tested against PostgreSQL by a suite in karuvi/. A path parameter is merged into the query record so a handler sees one record.__
 // __Exercised over real HTTP by hand (etamil --server, curl) against a throwaway database; there is no automated HTTP test yet.__
 
 இறக்கு "../atiqqaLam/atiqqaLam_kaLam.qmz";
-இறக்கு "vaNikam_vaZi.qmz";
+இறக்கு "vaNikam_vazi.qmz";
 
 வழி பெறு, "/healthz" {
-    பதில் 200, ஜேசான்_ஆக்கு({ status: "ok" });
+    பதில் 200, ஜேசான்_ஆக்கு({ nilYmY: "ok" });
+}
+
+வழி பதி, "/api/v1/auth/login" {
+    kaLa = kaLam_iNY();
+    vitY = vazi_kYyAL(புலம்_அல்லது(headers, "authorization", ""), request_body, "login");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
 }
 
 வழி பதி, "/api/v1/sales/invoices" {
-    கள = kaLam_இணை();
-    விடை = வழி_கையாள்(புலம்_அல்லது(headers, "authorization", ""), request_body, "sale");
-    பதில் விடை.நிலைக்_குறி, ஜேசான்_ஆக்கு(விடை.விடை_உடல்);
+    kaLa = kaLam_iNY();
+    vitY = vazi_kYyAL(புலம்_அல்லது(headers, "authorization", ""), request_body, "viRpaZY");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
 }
 
 வழி பதி, "/api/v1/purchases/bills" {
-    கள = kaLam_இணை();
-    விடை = வழி_கையாள்(புலம்_அல்லது(headers, "authorization", ""), request_body, "purchase_bill");
-    பதில் விடை.நிலைக்_குறி, ஜேசான்_ஆக்கு(விடை.விடை_உடல்);
+    kaLa = kaLam_iNY();
+    vitY = vazi_kYyAL(புலம்_அல்லது(headers, "authorization", ""), request_body, "koLmuqal_pattiyal");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
 }
 
 வழி பதி, "/api/v1/sales/returns" {
-    கள = kaLam_இணை();
-    விடை = வழி_கையாள்(புலம்_அல்லது(headers, "authorization", ""), request_body, "sales_return");
-    பதில் விடை.நிலைக்_குறி, ஜேசான்_ஆக்கு(விடை.விடை_உடல்);
+    kaLa = kaLam_iNY();
+    vitY = vazi_kYyAL(புலம்_அல்லது(headers, "authorization", ""), request_body, "viRpaZY_qiruppam");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
 }
 
 வழி பதி, "/api/v1/purchases/returns" {
-    கள = kaLam_இணை();
-    விடை = வழி_கையாள்(புலம்_அல்லது(headers, "authorization", ""), request_body, "purchase_return");
-    பதில் விடை.நிலைக்_குறி, ஜேசான்_ஆக்கு(விடை.விடை_உடல்);
+    kaLa = kaLam_iNY();
+    vitY = vazi_kYyAL(புலம்_அல்லது(headers, "authorization", ""), request_body, "koLmuqal_qiruppam");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
 }
 
-// __read-only reports: the same three lines each (open the connection, call வழி_படி, send the reply)__
+வழி பதி, "/api/v1/products" {
+    kaLa = kaLam_iNY();
+    vitY = vazi_kYyAL(புலம்_அல்லது(headers, "authorization", ""), request_body, "product_create");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
+}
+
+வழி பதி, "/api/v1/partners" {
+    kaLa = kaLam_iNY();
+    vitY = vazi_kYyAL(புலம்_அல்லது(headers, "authorization", ""), request_body, "partner_create");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
+}
+
+வழி பதி, "/api/v1/accounting/journal" {
+    kaLa = kaLam_iNY();
+    vitY = vazi_kYyAL(புலம்_அல்லது(headers, "authorization", ""), request_body, "journal_create");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
+}
+
+வழி பதி, "/api/v1/stock/write-off" {
+    kaLa = kaLam_iNY();
+    vitY = vazi_kYyAL(புலம்_அல்லது(headers, "authorization", ""), request_body, "carakku_nIkkam");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
+}
+
+வழி பதி, "/api/v1/purchases/payments" {
+    kaLa = kaLam_iNY();
+    vitY = vazi_kYyAL(புலம்_அல்லது(headers, "authorization", ""), request_body, "vendor_payment");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
+}
+
+வழி பெறு, "/api/v1/me" {
+    kaL = kaLam_iNY();
+    vitY = vazi_pati(புலம்_அல்லது(headers, "authorization", ""), query_params, "me");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
+}
+
+வழி பெறு, "/api/v1/dashboard" {
+    kaL = kaLam_iNY();
+    vitY = vazi_pati(புலம்_அல்லது(headers, "authorization", ""), query_params, "dashboard");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
+}
+
+வழி பெறு, "/api/v1/products" {
+    kaL = kaLam_iNY();
+    vitY = vazi_pati(புலம்_அல்லது(headers, "authorization", ""), query_params, "products");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
+}
+
+வழி பெறு, "/api/v1/batches" {
+    kaL = kaLam_iNY();
+    vitY = vazi_pati(புலம்_அல்லது(headers, "authorization", ""), query_params, "batches");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
+}
+
+வழி பெறு, "/api/v1/units" {
+    kaL = kaLam_iNY();
+    vitY = vazi_pati(புலம்_அல்லது(headers, "authorization", ""), query_params, "units");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
+}
+
+வழி பெறு, "/api/v1/partners" {
+    kaL = kaLam_iNY();
+    vitY = vazi_pati(புலம்_அல்லது(headers, "authorization", ""), query_params, "partners");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
+}
+
+வழி பெறு, "/api/v1/sales/invoices" {
+    kaL = kaLam_iNY();
+    vitY = vazi_pati(புலம்_அல்லது(headers, "authorization", ""), query_params, "sales_invoices");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
+}
+
+வழி பெறு, "/api/v1/sales/invoices/:kuRi" {
+    kaL = kaLam_iNY();
+    vitY = vazi_pati(புலம்_அல்லது(headers, "authorization", ""), paqivu_cEr(query_params, path_params), "viRpaZY_vilYppattiyal");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
+}
+
+வழி பெறு, "/api/v1/purchases/bills" {
+    kaL = kaLam_iNY();
+    vitY = vazi_pati(புலம்_அல்லது(headers, "authorization", ""), query_params, "purchase_bills");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
+}
+
+வழி பெறு, "/api/v1/purchases/bills/:kuRi" {
+    kaL = kaLam_iNY();
+    vitY = vazi_pati(புலம்_அல்லது(headers, "authorization", ""), paqivu_cEr(query_params, path_params), "purchase_bill_detail");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
+}
+
+வழி பெறு, "/api/v1/sales/returns" {
+    kaL = kaLam_iNY();
+    vitY = vazi_pati(புலம்_அல்லது(headers, "authorization", ""), query_params, "sales_returns");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
+}
+
+வழி பெறு, "/api/v1/purchases/returns" {
+    kaL = kaLam_iNY();
+    vitY = vazi_pati(புலம்_அல்லது(headers, "authorization", ""), query_params, "purchase_returns");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
+}
+
+வழி பெறு, "/api/v1/purchases/payments" {
+    kaL = kaLam_iNY();
+    vitY = vazi_pati(புலம்_அல்லது(headers, "authorization", ""), query_params, "payments");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
+}
+
+வழி பெறு, "/api/v1/accounting/accounts" {
+    kaL = kaLam_iNY();
+    vitY = vazi_pati(புலம்_அல்லது(headers, "authorization", ""), query_params, "accounts");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
+}
+
+வழி பெறு, "/api/v1/accounting/accounts/:kuRi/statement" {
+    kaL = kaLam_iNY();
+    vitY = vazi_pati(புலம்_அல்லது(headers, "authorization", ""), paqivu_cEr(query_params, path_params), "statement");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
+}
+
+வழி பெறு, "/api/v1/accounting/journal" {
+    kaL = kaLam_iNY();
+    vitY = vazi_pati(புலம்_அல்லது(headers, "authorization", ""), query_params, "nAtkuRippu");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
+}
+
+வழி பெறு, "/api/v1/accounting/journal/:kuRi" {
+    kaL = kaLam_iNY();
+    vitY = vazi_pati(புலம்_அல்லது(headers, "authorization", ""), paqivu_cEr(query_params, path_params), "journal_entry");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
+}
+
 வழி பெறு, "/api/v1/stock/expiring" {
-    கள் = kaLam_இணை();
-    விடை = வழி_படி(புலம்_அல்லது(headers, "authorization", ""), query_params, "expiring");
-    பதில் விடை.நிலைக்_குறி, ஜேசான்_ஆக்கு(விடை.விடை_உடல்);
+    kaL = kaLam_iNY();
+    vitY = vazi_pati(புலம்_அல்லது(headers, "authorization", ""), query_params, "kAlAvaqiyAkum");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
 }
 
 வழி பெறு, "/api/v1/reports/stock-valuation" {
-    கள் = kaLam_இணை();
-    விடை = வழி_படி(புலம்_அல்லது(headers, "authorization", ""), query_params, "stock_valuation");
-    பதில் விடை.நிலைக்_குறி, ஜேசான்_ஆக்கு(விடை.விடை_உடல்);
+    kaL = kaLam_iNY();
+    vitY = vazi_pati(புலம்_அல்லது(headers, "authorization", ""), query_params, "carakku_maqippItu");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
 }
 
 வழி பெறு, "/api/v1/reports/trial-balance" {
-    கள் = kaLam_இணை();
-    விடை = வழி_படி(புலம்_அல்லது(headers, "authorization", ""), query_params, "trial_balance");
-    பதில் விடை.நிலைக்_குறி, ஜேசான்_ஆக்கு(விடை.விடை_உடல்);
+    kaL = kaLam_iNY();
+    vitY = vazi_pati(புலம்_அல்லது(headers, "authorization", ""), query_params, "cOqaZY_iruppu");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
 }
 
 வழி பெறு, "/api/v1/reports/income-statement" {
-    கள் = kaLam_இணை();
-    விடை = வழி_படி(புலம்_அல்லது(headers, "authorization", ""), query_params, "income_statement");
-    பதில் விடை.நிலைக்_குறி, ஜேசான்_ஆக்கு(விடை.விடை_உடல்);
+    kaL = kaLam_iNY();
+    vitY = vazi_pati(புலம்_அல்லது(headers, "authorization", ""), query_params, "varumAZam_kURRu");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
 }
 
 வழி பெறு, "/api/v1/reports/balance-sheet" {
-    கள் = kaLam_இணை();
-    விடை = வழி_படி(புலம்_அல்லது(headers, "authorization", ""), query_params, "balance_sheet");
-    பதில் விடை.நிலைக்_குறி, ஜேசான்_ஆக்கு(விடை.விடை_உடல்);
+    kaL = kaLam_iNY();
+    vitY = vazi_pati(புலம்_அல்லது(headers, "authorization", ""), query_params, "iruppu_qAL");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
 }
 
 வழி பெறு, "/api/v1/reports/schedule-register" {
-    கள் = kaLam_இணை();
-    விடை = வழி_படி(புலம்_அல்லது(headers, "authorization", ""), query_params, "schedule_register");
-    பதில் விடை.நிலைக்_குறி, ஜேசான்_ஆக்கு(விடை.விடை_உடல்);
+    kaL = kaLam_iNY();
+    vitY = vazi_pati(புலம்_அல்லது(headers, "authorization", ""), query_params, "attavaNY_paqivEtu");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
 }
+
+வழி பெறு, "/api/v1/pharmacy/substitutes" {
+    kaL = kaLam_iNY();
+    vitY = vazi_pati(புலம்_அல்லது(headers, "authorization", ""), query_params, "substitutes");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
+}
+
+வழி பெறு, "/api/v1/pharmacy/schedules" {
+    kaL = kaLam_iNY();
+    vitY = vazi_pati(புலம்_அல்லது(headers, "authorization", ""), query_params, "schedules");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
+}
+
+வழி பெறு, "/api/v1/pharmacy/prescriptions" {
+    kaL = kaLam_iNY();
+    vitY = vazi_pati(புலம்_அல்லது(headers, "authorization", ""), query_params, "prescriptions");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
+}
+

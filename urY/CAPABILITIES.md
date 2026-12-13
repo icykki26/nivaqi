@@ -43,7 +43,7 @@ concurrent-terminal behaviour in item 5.
 | 1 | **UUID and random-number builtin**, so eTamil can generate UUIDv7 | ✔ `Cargo.toml` depends on `uuid` (v4) and `getrandom`, and `crypt.rs` uses `getrandom` for salts, nonces and keys. ~ I found no builtin that exposes either to a program | [0014](DECISIONS/0014-databases-and-language.md), ARCHITECTURE §6.4 rule 9 | P0 |
 | 2 | **Millisecond clock** | ✔ The only clock builtin is `இப்போதைய_நொடி`, whole seconds (`interpreter.rs`) | UUIDv7 and sync ordering | P0 |
 | 3 | **Plain SHA-256 digest** | ✔ `sha2` is a dependency. ~ I found HMAC (`கையொப்பம்`) and bcrypt (`கடவுச்சொல்_மறை`) builtins and no plain digest | Content-addressed attachments (`kOppiNYppu`) and request signing for object storage | P1 |
-| 4 | **Module namespaces on import, and private helpers** | ✔ `docs/language-gaps-from-nuNNaRivu.md`: "Namespaced imports and private helpers are **not** done" | The biggest scaling risk (ARCHITECTURE §5.1). Raise it at M0 | P2 |
+| 4 | **Module namespaces on import, and private helpers** | ✔ `docs/language-gaps-muqal-nuNNaRivu.md`: "Namespaced imports and private helpers are **not** done" | The biggest scaling risk (ARCHITECTURE §5.1). Raise it at M0 | P2 |
 | 5 | **SQLite settings: WAL mode and a busy timeout**, and how several terminals behave writing to one file | ✔ I found no explicit setting in `db/sqlite.rs`. ~ rusqlite's own defaults were not checked, and concurrent writers are untested | The edge placement, [0013](DECISIONS/0013-edge-placement.md) | P2 |
 | 6 | **PostgreSQL session hygiene.** The pool resets a returned connection with `ROLLBACK` only, so a session-level `SET` could leak to the next lease. Also check the driver under PgBouncer transaction pooling | ✔ `db/pool.rs` issues `ROLLBACK` on return, and I found no `DISCARD` or `RESET`. ~ The driver uses the Rust `postgres` crate's `query` and `execute`; PgBouncer compatibility is untested | Row-level security with `SET LOCAL`, [0011](DECISIONS/0011-saas-architecture.md) | P1 |
 | 7 | **Request and connection timeouts, and logging and metrics on the async server** | ✔ `docs/ROADMAP.md` §4: "no connection or request timeout" | Exposing a SaaS service | P1 |
@@ -70,7 +70,7 @@ concurrent-terminal behaviour in item 5.
 | 21 | **Updater:** download, verify, swap. Replacing a running binary may need host support | ✔ I found no updater in the compiler source, packaging, the install script or the command reference | The edge placement. Not designed or estimated | P2 |
 | 22 | **Quantities as integers in a unit category's reference unit** | Open in [0015](DECISIONS/0015-money-as-integer-minor-units.md) | The inventory schema | P2 |
 | 23 | **Port `check_names.py` to eTamil** | ✔ 144 lines of Python in `eTamil_lang`; nivaqi's CI runs it | [0014](DECISIONS/0014-databases-and-language.md) policy. Not decided | P3 |
-| 26 | **A directory walk that can skip folders** | ✔ `kOppumuRY/கோப்பக_நட` enters every folder and has no way to prune, so a `node_modules` or `.git` is walked in full. The Tamil-twin check has its own walk for that reason | Any tool run over a repository | P3 |
+| 26 | **A directory walk that can skip folders** | ✔ `kOppumuRY/kOppaka_nata` enters every folder and has no way to prune, so a `node_modules` or `.git` is walked in full. The Tamil-twin check has its own walk for that reason | Any tool run over a repository | P3 |
 
 ## Checked, and not a gap
 

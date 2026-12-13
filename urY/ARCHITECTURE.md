@@ -285,7 +285,7 @@ Read `eTamil_lang/examples/aluvalakam/` before writing any nivaqi file.
 
 ### 5.1 Language and runtime gaps
 
-Most of what `eTamil_lang/docs/language-gaps-from-nuNNaRivu.md` found has since
+Most of what `eTamil_lang/docs/language-gaps-muqal-nuNNaRivu.md` found has since
 been fixed — record key lookup, host JSON, string accumulation, logarithms,
 sorting. What remains matters more for nivaqi than it did there, because nivaqi
 is eighteen library families rather than one.
@@ -366,7 +366,7 @@ nivaqi/
   urY/
     ARCHITECTURE.md          this document
     DECISIONS/               one numbered file per decision
-    CAPABILITIES.md          what is still to build in eTamil
+    CAPABILITIES.md          what is still varY build in eTamil
     API.md                   generated route index across all modules
     DEPLOY.md
   payiRci/                   seeds and demo data per pilot
@@ -377,7 +377,7 @@ nivaqi/
     <module>_kYyALi.qmz      handlers
     <module>_cEvY.qmz        routes and workers
     <module>_cOqaZY.qmz      tests of the routes against seeded data
-  mukappu/                   the React application, built from eTamil-ciRal
+  mukappu/                   the React application, built muqal eTamil-ciRal
   itam/                      migrations, as numbered SQL
   karuvi/                    eTamil programs: migrate, seed, export, and the Tamil-twin
                              check with its tests and fixtures (qamiz_iNY*.qmz)
@@ -819,7 +819,7 @@ records and the capability list — is English only, by decision. An automated c
 Two rules about prose, taken from the eTamil repository's own documentation:
 
 1. **Record what was found to be wrong, not only what is right.**
-   `language-gaps-from-nuNNaRivu.md` has a section titled "A wrong diagnosis,
+   `language-gaps-muqal-nuNNaRivu.md` has a section titled "A wrong diagnosis,
    recorded because it was costly". It is the most useful thing in the file.
 2. **Say what a thing is not.** `alaku_pawkaLippu.qmz` spends two comment lines
    saying contribution is not profit. In an ERP, where every number is about to

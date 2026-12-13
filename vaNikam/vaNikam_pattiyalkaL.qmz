@@ -1,0 +1,156 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Isha Maruff and Esan Maruff
+// __பட்டியல்கள் — the documents as lists and as one page each (sales vilYppattiyalkaL, vendor bills, returns), and the dashboard__
+//
+// __All read-only; the column names are the field names of the reply. A list takes from, to (dates), q (text), limit and page, every one validated.__
+// __The figures on a document are the figures it STORED when it was written: nothing here recomputes a tax or a total.__
+
+இறக்கு "vaNikam_paNtam.qmz";
+
+// __kAlam_viruppam(வினா) — சரி({from, to}): the dates asked for, or the whole of time when none is given. When one is given both must be valid and in order.__
+செயல் kAlam_viruppam(viZA) {
+    qo_ = a_nAL(viZA, "muqal", "2000-01-01");
+    (தவறா(qo_)) எனில் { திரும்பு qo_; }
+    mu_ = a_nAL(viZA, "varY", "2999-12-31");
+    (தவறா(mu_)) எனில் { திரும்பு mu_; }
+    (நாள்_வேறுபாடு(மதிப்பு(qo_), மதிப்பு(mu_)) < 0) எனில் { திரும்பு தவறு(vitY_pizY(400, "from, to-க்குப் பின் இருக்கக் கூடாது  (from cannot be after to)")); }
+    திரும்பு சரி({ muqal: மதிப்பு(qo_), varY: மதிப்பு(mu_) });
+}
+
+// __atYyALam_peRu(வினா) — சரி(id) from the path parameter `kuRi` (a whole number)__
+செயல் atYyALam_peRu(viZA) {
+    u_ = புலம்_அல்லது(viZA, "kuRi", இன்மை);
+    e_ = atiqqaLam_urYyilirunqu_muzu_eN(u_);
+    (தவறா(e_)) எனில் { திரும்பு தவறு(vitY_pizY(400, "அடையாளம் முழு எண்  (the id must be a whole number)")); }
+    திரும்பு சரி(மதிப்பு(e_));
+}
+
+// __── sales vilYppattiyalkaL ─────────────────────────────────────────────────────────__
+
+// __vilYppattiyal_pattiyal(பயனர், வினா) — GET /api/v1/sales/invoices__
+செயல் vilYppattiyal_pattiyal(payaZar, viZA) {
+    pa_ = pakka_aLavu_peRu(viZA);
+    (தவறா(pa_)) எனில் { திரும்பு தவறு_மதிப்பு(pa_); }
+    qE_ = qEtal_peRu(viZA);
+    (தவறா(qE_)) எனில் { திரும்பு தவறு_மதிப்பு(qE_); }
+    kA_ = kAlam_viruppam(viZA);
+    (தவறா(kA_)) எனில் { திரும்பு தவறு_மதிப்பு(kA_); }
+    aLavurukkaL = [payaZar["kuqqakY_kuRi"], payaZar["niRuvaZam_kuRi"], மதிப்பு(kA_).muqal, மதிப்பு(kA_).varY, மதிப்பு(qE_), "%" & மதிப்பு(qE_) & "%"];
+    தளம்_வினா "SELECT i.\"vilYppattiyal_kuRi\", i.\"AvaNa_eN\", to_char(i.\"vilYppattiyalitta_nAL\", 'YYYY-MM-DD') AS \"vilYppattiyalitta_nAL\", i.\"celuqqavENtiyaqu\", i.\"nilYmY\", i.\"muzumYyAkkam\", COALESCE(c.\"peyar\", '') AS \"vAtikkYyALar\", COALESCE((SELECT t.\"vazimuRY\" FROM \"viRpaZY_celuqqukY\" t WHERE t.\"vilYppattiyal_kuRi\" = i.\"vilYppattiyal_kuRi\" ORDER BY t.\"celuqqukY_kuRi\" LIMIT 1), '') AS \"vazimuRY\", (SELECT count(*) FROM \"viRpaZY_vilYppattiyal_varicY\" l WHERE l.\"vilYppattiyal_kuRi\" = i.\"vilYppattiyal_kuRi\") AS \"varikaL\" FROM \"viRpaZY_vilYppattiyal\" i LEFT JOIN \"pawkALi\" c ON c.\"pawkALi_kuRi\" = i.\"vAtikkYyALar_kuRi\" WHERE i.\"kuqqakY_kuRi\" = $1 AND i.\"niRuvaZam_kuRi\" = $2 AND i.\"vilYppattiyalitta_nAL\" BETWEEN $3::text::date AND $4::text::date AND ($5 = '' OR i.\"AvaNa_eN\" ILIKE $6 OR c.\"peyar\" ILIKE $6) ORDER BY i.\"vilYppattiyalitta_nAL\" DESC, i.\"vilYppattiyal_kuRi\" DESC LIMIT $7 OFFSET $8",
+              இணை(இணை(aLavurukkaL, மதிப்பு(pa_).ellY), மதிப்பு(pa_).offset), va_;
+    தளம்_வினா "SELECT count(*) AS \"moqqam\", COALESCE(SUM(i.\"celuqqavENtiyaqu\"), 0)::bigint AS \"celuqqavENtiyaqu\" FROM \"viRpaZY_vilYppattiyal\" i LEFT JOIN \"pawkALi\" c ON c.\"pawkALi_kuRi\" = i.\"vAtikkYyALar_kuRi\" WHERE i.\"kuqqakY_kuRi\" = $1 AND i.\"niRuvaZam_kuRi\" = $2 AND i.\"vilYppattiyalitta_nAL\" BETWEEN $3::text::date AND $4::text::date AND ($5 = '' OR i.\"AvaNa_eN\" ILIKE $6 OR c.\"peyar\" ILIKE $6)",
+              aLavurukkaL, e_;
+    திரும்பு { nilYk_kuRi: 200, vitY_utal: { nirYkaL: va_, moqqam: e_[0].moqqam, celuqqavENtiyaqu: e_[0].celuqqavENtiyaqu, pakkam: மதிப்பு(pa_).pakkam, ellY: மதிப்பு(pa_).ellY } };
+}
+
+// __vilYppattiyal_vivaram(பயனர், வினா) — GET /api/v1/sales/vilYppattiyalkaL/:kuRi : the invoice, its lines (with what can still be returned), tenders, prescription and returns__
+செயல் vilYppattiyal_vivaram(payaZar, viZA) {
+    a_ = atYyALam_peRu(viZA);
+    (தவறா(a_)) எனில் { திரும்பு தவறு_மதிப்பு(a_); }
+    தளம்_வினா "SELECT i.\"vilYppattiyal_kuRi\", i.\"AvaNa_eN\", to_char(i.\"vilYppattiyalitta_nAL\", 'YYYY-MM-DD') AS \"vilYppattiyalitta_nAL\", i.\"uL_mAnilam\", i.\"varikaL_moqqam\", i.\"atippatY\", i.\"variqqokY_maqqiya\", i.\"variqqokY_mAnilam\", i.\"variqqokY_oruwkiNYnqa\", i.\"muzumYyAkkam\", i.\"celuqqavENtiyaqu\", i.\"celavu\", i.\"nilYmY\", i.\"marunquccIttu_kuRi\", COALESCE(c.\"peyar\", '') AS \"vAtikkYyALar\" FROM \"viRpaZY_vilYppattiyal\" i LEFT JOIN \"pawkALi\" c ON c.\"pawkALi_kuRi\" = i.\"vAtikkYyALar_kuRi\" WHERE i.\"vilYppattiyal_kuRi\" = $1 AND i.\"kuqqakY_kuRi\" = $2 AND i.\"niRuvaZam_kuRi\" = $3",
+              [மதிப்பு(a_), payaZar["kuqqakY_kuRi"], payaZar["niRuvaZam_kuRi"]], qa_;
+    (நீளம்(qa_) == 0) எனில் { திரும்பு vitY_pizY(404, "விலைப்பட்டியல் இல்லை  (no such invoice)"); }
+    தளம்_வினா "SELECT l.\"qokuqi_kuRi\", l.\"paNtam_kuRi\", p.\"peyar\" AS \"paNtam\", p.\"eskEyu\", b.\"lAt_eN\", to_char(b.\"kAlAvaqi_nAL\", 'YYYY-MM-DD') AS \"kAlAvaqi_nAL\", l.\"aLavu\", l.\"emArpi\", l.\"qaLLupati_caqavIqam_urY\", l.\"variqqokY_vIqam_urY\", l.\"celuqqavENtiyaqu\", l.\"atippatY\", l.\"variqqokY\", l.\"celavu\", COALESCE((SELECT SUM(rl.\"aLavu\") FROM \"viRpaZY_qiruppam_varicY\" rl JOIN \"viRpaZY_qiruppam\" r ON r.\"qiruppam_kuRi\" = rl.\"qiruppam_kuRi\" WHERE r.\"vilYppattiyal_kuRi\" = l.\"vilYppattiyal_kuRi\" AND rl.\"qokuqi_kuRi\" = l.\"qokuqi_kuRi\"), 0)::bigint AS \"qiruppiya\" FROM \"viRpaZY_vilYppattiyal_varicY\" l JOIN \"paNtam\" p ON p.\"paNtam_kuRi\" = l.\"paNtam_kuRi\" JOIN \"qokuqi\" b ON b.\"qokuqi_kuRi\" = l.\"qokuqi_kuRi\" WHERE l.\"vilYppattiyal_kuRi\" = $1 ORDER BY l.\"varicY_kuRi\"",
+              [மதிப்பு(a_)], va_;
+    தளம்_வினா "SELECT \"vazimuRY\", \"qokY\" FROM \"viRpaZY_celuqqukY\" WHERE \"vilYppattiyal_kuRi\" = $1 ORDER BY \"celuqqukY_kuRi\"", [மதிப்பு(a_)], te_;
+    தளம்_வினா "SELECT r.\"qiruppam_kuRi\", r.\"AvaNa_eN\", to_char(r.\"qiruppiya_nAL\", 'YYYY-MM-DD') AS \"qiruppiya_nAL\", r.\"kAraNam\", r.\"qiruppappaNam\" FROM \"viRpaZY_qiruppam\" r WHERE r.\"vilYppattiyal_kuRi\" = $1 ORDER BY r.\"qiruppam_kuRi\"", [மதிப்பு(a_)], qi_;
+    cIttu_ = இன்மை;
+    (இல்லை (qa_[0].marunquccIttu_kuRi == இன்மை)) எனில் {
+        தளம்_வினா "SELECT \"maruqquvar_peyar\", \"maruqquvar_paqiveN\", \"nOyALi_peyar\", \"nOyALi_mukavari\", to_char(\"vazawkiya_nAL\", 'YYYY-MM-DD') AS \"vazawkiya_nAL\" FROM \"marunquccIttu\" WHERE \"marunquccIttu_kuRi\" = $1", [qa_[0].marunquccIttu_kuRi], ca_;
+        (நீளம்(ca_) > 0) எனில் { cIttu_ = ca_[0]; }
+    }
+    தளம்_வினா "SELECT \"peyar\", \"mAnilam_kuRiccol\", \"marunqu_urima_eN\" FROM \"niRuvaZam\" WHERE \"niRuvaZam_kuRi\" = $1", [payaZar["niRuvaZam_kuRi"]], ni_;
+    திரும்பு { nilYk_kuRi: 200, vitY_utal: { vilYppattiyal: qa_[0], varikaL: va_, celuqqukYkaL: te_, qiruppawkaL: qi_, marunquccIttu: cIttu_, niRuvaZam: ni_[0] } };
+}
+
+// __── vendor bills ───────────────────────────────────────────────────────────__
+
+// __pattiyal_niluvY(வரிசைகள்) — each bill row gets `outstanding`: what was billed, less what was paid__
+செயல் pattiyal_niluvY(varicYkaL) {
+    mutivu = [];
+    ஒவ்வொரு oru_vari இல் varicYkaL {
+        mutivu = இணை(mutivu, { pattiyal_kuRi: oru_vari.pattiyal_kuRi, AvaNa_eN: oru_vari.AvaNa_eN, viRpaZYyALar_kuRippu: oru_vari.viRpaZYyALar_kuRippu, pattiyalitta_nAL: oru_vari.pattiyalitta_nAL, viRpaZYyALar: oru_vari.viRpaZYyALar, atippatY: oru_vari.atippatY,
+                                variqqokY: oru_vari.variqqokY, moqqam: oru_vari.moqqam, nilYmY: oru_vari.nilYmY, celuqqiya: oru_vari.celuqqiya, qiruppiya: oru_vari.qiruppiya, niluvY: oru_vari.moqqam - oru_vari.qiruppiya - oru_vari.celuqqiya });
+    }
+    திரும்பு mutivu;
+}
+
+// __pattiyal_pattiyal(பயனர், வினா) — GET /api/v1/purchases/bills__
+செயல் pattiyal_pattiyal(payaZar, viZA) {
+    pa_ = pakka_aLavu_peRu(viZA);
+    (தவறா(pa_)) எனில் { திரும்பு தவறு_மதிப்பு(pa_); }
+    qE_ = qEtal_peRu(viZA);
+    (தவறா(qE_)) எனில் { திரும்பு தவறு_மதிப்பு(qE_); }
+    kA_ = kAlam_viruppam(viZA);
+    (தவறா(kA_)) எனில் { திரும்பு தவறு_மதிப்பு(kA_); }
+    aLavurukkaL = [payaZar["kuqqakY_kuRi"], payaZar["niRuvaZam_kuRi"], மதிப்பு(kA_).muqal, மதிப்பு(kA_).varY, மதிப்பு(qE_), "%" & மதிப்பு(qE_) & "%"];
+    தளம்_வினா "SELECT b.\"pattiyal_kuRi\", b.\"AvaNa_eN\", b.\"viRpaZYyALar_kuRippu\", to_char(b.\"pattiyalitta_nAL\", 'YYYY-MM-DD') AS \"pattiyalitta_nAL\", v.\"peyar\" AS \"viRpaZYyALar\", b.\"atippatY\", (b.\"variqqokY_maqqiya\" + b.\"variqqokY_mAnilam\" + b.\"variqqokY_oruwkiNYnqa\") AS \"variqqokY\", b.\"moqqam\", b.\"nilYmY\", COALESCE((SELECT SUM(y.\"qokY\") FROM \"celuqqal\" y WHERE y.\"pattiyal_kuRi\" = b.\"pattiyal_kuRi\"), 0)::bigint AS \"celuqqiya\", COALESCE((SELECT SUM(r.\"moqqam\") FROM \"koLmuqal_qiruppam\" r WHERE r.\"pattiyal_kuRi\" = b.\"pattiyal_kuRi\"), 0)::bigint AS \"qiruppiya\" FROM \"viRpaZYyALar_pattiyal\" b JOIN \"pawkALi\" v ON v.\"pawkALi_kuRi\" = b.\"viRpaZYyALar_kuRi\" WHERE b.\"kuqqakY_kuRi\" = $1 AND b.\"niRuvaZam_kuRi\" = $2 AND b.\"pattiyalitta_nAL\" BETWEEN $3::text::date AND $4::text::date AND ($5 = '' OR b.\"AvaNa_eN\" ILIKE $6 OR b.\"viRpaZYyALar_kuRippu\" ILIKE $6 OR v.\"peyar\" ILIKE $6) ORDER BY b.\"pattiyalitta_nAL\" DESC, b.\"pattiyal_kuRi\" DESC LIMIT $7 OFFSET $8",
+              இணை(இணை(aLavurukkaL, மதிப்பு(pa_).ellY), மதிப்பு(pa_).offset), va_;
+    தளம்_வினா "SELECT count(*) AS \"moqqam\" FROM \"viRpaZYyALar_pattiyal\" b JOIN \"pawkALi\" v ON v.\"pawkALi_kuRi\" = b.\"viRpaZYyALar_kuRi\" WHERE b.\"kuqqakY_kuRi\" = $1 AND b.\"niRuvaZam_kuRi\" = $2 AND b.\"pattiyalitta_nAL\" BETWEEN $3::text::date AND $4::text::date AND ($5 = '' OR b.\"AvaNa_eN\" ILIKE $6 OR b.\"viRpaZYyALar_kuRippu\" ILIKE $6 OR v.\"peyar\" ILIKE $6)",
+              aLavurukkaL, e_;
+    திரும்பு { nilYk_kuRi: 200, vitY_utal: { nirYkaL: pattiyal_niluvY(va_), moqqam: e_[0].moqqam, pakkam: மதிப்பு(pa_).pakkam, ellY: மதிப்பு(pa_).ellY } };
+}
+
+// __pattiyal_vivaram(பயனர், வினா) — GET /api/v1/purchases/bills/:kuRi : the bill, its receipt lines (with what can still go back), payments and returns__
+செயல் pattiyal_vivaram(payaZar, viZA) {
+    a_ = atYyALam_peRu(viZA);
+    (தவறா(a_)) எனில் { திரும்பு தவறு_மதிப்பு(a_); }
+    தளம்_வினா "SELECT b.\"pattiyal_kuRi\", b.\"AvaNa_eN\", b.\"viRpaZYyALar_kuRippu\", to_char(b.\"pattiyalitta_nAL\", 'YYYY-MM-DD') AS \"pattiyalitta_nAL\", v.\"peyar\" AS \"viRpaZYyALar\", v.\"pawkALi_kuRi\" AS \"viRpaZYyALar_kuRi\", b.\"atippatY\", b.\"variqqokY_maqqiya\", b.\"variqqokY_mAnilam\", b.\"variqqokY_oruwkiNYnqa\", b.\"moqqam\", b.\"nilYmY\", b.\"peRukY_kuRi\", COALESCE((SELECT SUM(y.\"qokY\") FROM \"celuqqal\" y WHERE y.\"pattiyal_kuRi\" = b.\"pattiyal_kuRi\"), 0)::bigint AS \"celuqqiya\", COALESCE((SELECT SUM(r.\"moqqam\") FROM \"koLmuqal_qiruppam\" r WHERE r.\"pattiyal_kuRi\" = b.\"pattiyal_kuRi\"), 0)::bigint AS \"qiruppiya\" FROM \"viRpaZYyALar_pattiyal\" b JOIN \"pawkALi\" v ON v.\"pawkALi_kuRi\" = b.\"viRpaZYyALar_kuRi\" WHERE b.\"pattiyal_kuRi\" = $1 AND b.\"kuqqakY_kuRi\" = $2 AND b.\"niRuvaZam_kuRi\" = $3",
+              [மதிப்பு(a_), payaZar["kuqqakY_kuRi"], payaZar["niRuvaZam_kuRi"]], qa_;
+    (நீளம்(qa_) == 0) எனில் { திரும்பு vitY_pizY(404, "பட்டியல் இல்லை  (no such bill)"); }
+    தளம்_வினா "SELECT l.\"qokuqi_kuRi\", b.\"paNtam_kuRi\", p.\"peyar\" AS \"paNtam\", p.\"eskEyu\", b.\"lAt_eN\", to_char(b.\"kAlAvaqi_nAL\", 'YYYY-MM-DD') AS \"kAlAvaqi_nAL\", l.\"aLavu\", l.\"ilavacam_aLavu\", l.\"vIqam\", b.\"emArpi\", l.\"atippatY\", l.\"variqqokY\", l.\"variqqokY_vIqam_urY\", COALESCE((SELECT SUM(rl.\"aLavu\") FROM \"koLmuqal_qiruppam_varicY\" rl JOIN \"koLmuqal_qiruppam\" r ON r.\"qiruppam_kuRi\" = rl.\"qiruppam_kuRi\" WHERE r.\"pattiyal_kuRi\" = $2 AND rl.\"qokuqi_kuRi\" = l.\"qokuqi_kuRi\"), 0)::bigint AS \"qiruppiya\", COALESCE((SELECT SUM(m.\"aLavu\") FROM \"carakku_nakarvu\" m WHERE m.\"qokuqi_kuRi\" = l.\"qokuqi_kuRi\"), 0)::bigint AS \"kYyiruppu\" FROM \"paNtawkaL_peRukY_varicY\" l JOIN \"qokuqi\" b ON b.\"qokuqi_kuRi\" = l.\"qokuqi_kuRi\" JOIN \"paNtam\" p ON p.\"paNtam_kuRi\" = b.\"paNtam_kuRi\" WHERE l.\"peRukY_kuRi\" = $1 ORDER BY l.\"varicY_kuRi\"",
+              [qa_[0].peRukY_kuRi, மதிப்பு(a_)], va_;
+    தளம்_வினா "SELECT y.\"celuqqal_kuRi\", y.\"AvaNa_eN\", to_char(y.\"celuqqiya_nAL\", 'YYYY-MM-DD') AS \"celuqqiya_nAL\", y.\"vazimuRY\", y.\"qokY\", y.\"kuRippIttu\" FROM \"celuqqal\" y WHERE y.\"pattiyal_kuRi\" = $1 ORDER BY y.\"celuqqal_kuRi\"", [மதிப்பு(a_)], ce_;
+    தளம்_வினா "SELECT r.\"qiruppam_kuRi\", r.\"AvaNa_eN\", to_char(r.\"qiruppiya_nAL\", 'YYYY-MM-DD') AS \"qiruppiya_nAL\", r.\"kAraNam\", r.\"moqqam\" FROM \"koLmuqal_qiruppam\" r WHERE r.\"pattiyal_kuRi\" = $1 ORDER BY r.\"qiruppam_kuRi\"", [மதிப்பு(a_)], qi_;
+    திரும்பு { nilYk_kuRi: 200, vitY_utal: { pattiyal: qa_[0], niluvY: qa_[0].moqqam - qa_[0].qiruppiya - qa_[0].celuqqiya, varikaL: va_, celuqqalkaL: ce_, qiruppawkaL: qi_ } };
+}
+
+// __── returns ────────────────────────────────────────────────────────────────__
+
+// __viRpaZYq_qiruppap_pattiyal(பயனர், வினா) — GET /api/v1/sales/returns__
+செயல் viRpaZYq_qiruppap_pattiyal(payaZar, viZA) {
+    pa_ = pakka_aLavu_peRu(viZA);
+    (தவறா(pa_)) எனில் { திரும்பு தவறு_மதிப்பு(pa_); }
+    kA_ = kAlam_viruppam(viZA);
+    (தவறா(kA_)) எனில் { திரும்பு தவறு_மதிப்பு(kA_); }
+    தளம்_வினா "SELECT r.\"qiruppam_kuRi\", r.\"AvaNa_eN\", to_char(r.\"qiruppiya_nAL\", 'YYYY-MM-DD') AS \"qiruppiya_nAL\", i.\"AvaNa_eN\" AS \"vilYppattiyal_eN\", r.\"vilYppattiyal_kuRi\", r.\"kAraNam\", r.\"qiruppappaNam\", r.\"muzumYyAkkam\" FROM \"viRpaZY_qiruppam\" r JOIN \"viRpaZY_vilYppattiyal\" i ON i.\"vilYppattiyal_kuRi\" = r.\"vilYppattiyal_kuRi\" WHERE r.\"kuqqakY_kuRi\" = $1 AND r.\"niRuvaZam_kuRi\" = $2 AND r.\"qiruppiya_nAL\" BETWEEN $3::text::date AND $4::text::date ORDER BY r.\"qiruppiya_nAL\" DESC, r.\"qiruppam_kuRi\" DESC LIMIT $5 OFFSET $6",
+              [payaZar["kuqqakY_kuRi"], payaZar["niRuvaZam_kuRi"], மதிப்பு(kA_).muqal, மதிப்பு(kA_).varY, மதிப்பு(pa_).ellY, மதிப்பு(pa_).offset], va_;
+    திரும்பு { nilYk_kuRi: 200, vitY_utal: { nirYkaL: va_, pakkam: மதிப்பு(pa_).pakkam, ellY: மதிப்பு(pa_).ellY } };
+}
+
+// __koLmuqal_qiruppap_pattiyal(பயனர், வினா) — GET /api/v1/purchases/returns__
+செயல் koLmuqal_qiruppap_pattiyal(payaZar, viZA) {
+    pa_ = pakka_aLavu_peRu(viZA);
+    (தவறா(pa_)) எனில் { திரும்பு தவறு_மதிப்பு(pa_); }
+    kA_ = kAlam_viruppam(viZA);
+    (தவறா(kA_)) எனில் { திரும்பு தவறு_மதிப்பு(kA_); }
+    தளம்_வினா "SELECT r.\"qiruppam_kuRi\", r.\"AvaNa_eN\", to_char(r.\"qiruppiya_nAL\", 'YYYY-MM-DD') AS \"qiruppiya_nAL\", b.\"AvaNa_eN\" AS \"pattiyal_eN\", r.\"pattiyal_kuRi\", v.\"peyar\" AS \"viRpaZYyALar\", r.\"kAraNam\", r.\"atippatY\", (r.\"variqqokY_maqqiya\" + r.\"variqqokY_mAnilam\" + r.\"variqqokY_oruwkiNYnqa\") AS \"variqqokY\", r.\"moqqam\" FROM \"koLmuqal_qiruppam\" r JOIN \"viRpaZYyALar_pattiyal\" b ON b.\"pattiyal_kuRi\" = r.\"pattiyal_kuRi\" JOIN \"pawkALi\" v ON v.\"pawkALi_kuRi\" = b.\"viRpaZYyALar_kuRi\" WHERE r.\"kuqqakY_kuRi\" = $1 AND r.\"niRuvaZam_kuRi\" = $2 AND r.\"qiruppiya_nAL\" BETWEEN $3::text::date AND $4::text::date ORDER BY r.\"qiruppiya_nAL\" DESC, r.\"qiruppam_kuRi\" DESC LIMIT $5 OFFSET $6",
+              [payaZar["kuqqakY_kuRi"], payaZar["niRuvaZam_kuRi"], மதிப்பு(kA_).muqal, மதிப்பு(kA_).varY, மதிப்பு(pa_).ellY, மதிப்பு(pa_).offset], va_;
+    திரும்பு { nilYk_kuRi: 200, vitY_utal: { nirYkaL: va_, pakkam: மதிப்பு(pa_).pakkam, ellY: மதிப்பு(pa_).ellY } };
+}
+
+// __── the dashboard ──────────────────────────────────────────────────────────__
+
+// __mukappu_cey(பயனர், வினா) — GET /api/v1/dashboard : the day at a glance. Sums are read from the rows; nothing is recomputed.__
+செயல் mukappu_cey(payaZar, viZA) {
+    kuqqakY = payaZar["kuqqakY_kuRi"];
+    niRuvaZam = payaZar["niRuvaZam_kuRi"];
+    iZRu_ = iZRYya_nAL_peRu(payaZar);
+    mAqa_qotakkam = quNtu(iZRu_, 0, 7) & "-01";
+    தளம்_வினா "SELECT COALESCE(SUM(\"celuqqavENtiyaqu\"), 0)::bigint AS \"celuqqavENtiyaqu\", count(*) AS \"eNNikkY\" FROM \"viRpaZY_vilYppattiyal\" WHERE \"kuqqakY_kuRi\" = $1 AND \"niRuvaZam_kuRi\" = $2 AND \"nilYmY\" = 'confirmed' AND \"vilYppattiyalitta_nAL\" = $3::text::date", [kuqqakY, niRuvaZam, iZRu_], iZRYya_;
+    தளம்_வினா "SELECT COALESCE(SUM(\"celuqqavENtiyaqu\"), 0)::bigint AS \"celuqqavENtiyaqu\", count(*) AS \"eNNikkY\" FROM \"viRpaZY_vilYppattiyal\" WHERE \"kuqqakY_kuRi\" = $1 AND \"niRuvaZam_kuRi\" = $2 AND \"nilYmY\" = 'confirmed' AND \"vilYppattiyalitta_nAL\" BETWEEN $3::text::date AND $4::text::date", [kuqqakY, niRuvaZam, mAqa_qotakkam, iZRu_], mAqam_;
+    தளம்_வினா "SELECT COALESCE(SUM(\"peRumaqi\"), 0)::bigint AS \"peRumaqi\", COALESCE(SUM(\"kYyiruppu\"), 0)::bigint AS \"kYyiruppu\" FROM \"carakkiruppu_nilY\" WHERE \"kuqqakY_kuRi\" = $1 AND \"niRuvaZam_kuRi\" = $2", [kuqqakY, niRuvaZam], carakku_;
+    தளம்_வினா "SELECT p.\"paNtam_kuRi\", p.\"eskEyu\", p.\"peyar\", p.\"maRuANY_nilY\", COALESCE(SUM(\"qEtal\".\"kYyiruppu\"), 0)::bigint AS \"kYyiruppu\" FROM \"paNtam\" p LEFT JOIN \"carakkiruppu_nilY\" \"qEtal\" ON \"qEtal\".\"paNtam_kuRi\" = p.\"paNtam_kuRi\" WHERE p.\"kuqqakY_kuRi\" = $1 AND p.\"niRuvaZam_kuRi\" = $2 AND NOT p.\"kAppakamAZaqu\" AND p.\"maRuANY_nilY\" > 0 GROUP BY p.\"paNtam_kuRi\", p.\"eskEyu\", p.\"peyar\", p.\"maRuANY_nilY\" HAVING COALESCE(SUM(\"qEtal\".\"kYyiruppu\"), 0) <= p.\"maRuANY_nilY\" ORDER BY COALESCE(SUM(\"qEtal\".\"kYyiruppu\"), 0), p.\"peyar\" LIMIT 8", [kuqqakY, niRuvaZam], kuRY_;
+    தளம்_வினா "SELECT COALESCE(SUM(\"qEtal\".\"peRumaqi\"), 0)::bigint AS \"peRumaqi\", count(DISTINCT b.\"qokuqi_kuRi\") AS \"qokuqikaL\" FROM \"qokuqi\" b JOIN \"carakkiruppu_nilY\" \"qEtal\" ON \"qEtal\".\"qokuqi_kuRi\" = b.\"qokuqi_kuRi\" WHERE b.\"kuqqakY_kuRi\" = $1 AND b.\"niRuvaZam_kuRi\" = $2 AND \"qEtal\".\"kYyiruppu\" > 0 AND b.\"kAlAvaqi_nAL\" >= $3::text::date AND b.\"kAlAvaqi_nAL\" <= $3::text::date + 30", [kuqqakY, niRuvaZam, iZRu_], virY_;
+    தளம்_வினா "SELECT COALESCE(SUM(\"qEtal\".\"peRumaqi\"), 0)::bigint AS \"peRumaqi\", count(DISTINCT b.\"qokuqi_kuRi\") AS \"qokuqikaL\" FROM \"qokuqi\" b JOIN \"carakkiruppu_nilY\" \"qEtal\" ON \"qEtal\".\"qokuqi_kuRi\" = b.\"qokuqi_kuRi\" WHERE b.\"kuqqakY_kuRi\" = $1 AND b.\"niRuvaZam_kuRi\" = $2 AND \"qEtal\".\"kYyiruppu\" > 0 AND b.\"kAlAvaqi_nAL\" < $3::text::date", [kuqqakY, niRuvaZam, iZRu_], mutinqa_;
+    தளம்_வினா "SELECT COALESCE(SUM(\"moqqam\"), 0)::bigint AS \"moqqam\" FROM \"viRpaZYyALar_pattiyal\" WHERE \"kuqqakY_kuRi\" = $1 AND \"niRuvaZam_kuRi\" = $2 AND \"nilYmY\" IN ('posted', 'paid')", [kuqqakY, niRuvaZam], pat_;
+    தளம்_வினா "SELECT COALESCE(SUM(\"qokY\"), 0)::bigint AS \"moqqam\" FROM \"celuqqal\" WHERE \"kuqqakY_kuRi\" = $1 AND \"niRuvaZam_kuRi\" = $2 AND \"qicY\" = 'out' AND \"pattiyal_kuRi\" IS NOT NULL", [kuqqakY, niRuvaZam], celu_;
+    தளம்_வினா "SELECT COALESCE(SUM(\"moqqam\"), 0)::bigint AS \"moqqam\" FROM \"koLmuqal_qiruppam\" WHERE \"kuqqakY_kuRi\" = $1 AND \"niRuvaZam_kuRi\" = $2", [kuqqakY, niRuvaZam], qiru_;
+    தளம்_வினா "SELECT to_char(d::date, 'YYYY-MM-DD') AS \"nAL\", COALESCE(SUM(i.\"celuqqavENtiyaqu\"), 0)::bigint AS \"celuqqavENtiyaqu\" FROM generate_series($3::text::date - 6, $3::text::date, interval '1 day') d LEFT JOIN \"viRpaZY_vilYppattiyal\" i ON i.\"vilYppattiyalitta_nAL\" = d::date AND i.\"kuqqakY_kuRi\" = $1 AND i.\"niRuvaZam_kuRi\" = $2 AND i.\"nilYmY\" = 'confirmed' GROUP BY d ORDER BY d", [kuqqakY, niRuvaZam, iZRu_], pOkku_;
+    தளம்_வினா "SELECT p.\"peyar\", SUM(l.\"aLavu\")::bigint AS \"aLavu\", SUM(l.\"celuqqavENtiyaqu\")::bigint AS \"celuqqavENtiyaqu\" FROM \"viRpaZY_vilYppattiyal_varicY\" l JOIN \"viRpaZY_vilYppattiyal\" i ON i.\"vilYppattiyal_kuRi\" = l.\"vilYppattiyal_kuRi\" JOIN \"paNtam\" p ON p.\"paNtam_kuRi\" = l.\"paNtam_kuRi\" WHERE i.\"kuqqakY_kuRi\" = $1 AND i.\"niRuvaZam_kuRi\" = $2 AND i.\"vilYppattiyalitta_nAL\" BETWEEN $3::text::date - 30 AND $3::text::date GROUP BY p.\"peyar\" ORDER BY SUM(l.\"celuqqavENtiyaqu\") DESC, p.\"peyar\" LIMIT 5", [kuqqakY, niRuvaZam, iZRu_], muqal_;
+    தளம்_வினா "SELECT i.\"vilYppattiyal_kuRi\", i.\"AvaNa_eN\", to_char(i.\"vilYppattiyalitta_nAL\", 'YYYY-MM-DD') AS \"vilYppattiyalitta_nAL\", i.\"celuqqavENtiyaqu\", COALESCE((SELECT t.\"vazimuRY\" FROM \"viRpaZY_celuqqukY\" t WHERE t.\"vilYppattiyal_kuRi\" = i.\"vilYppattiyal_kuRi\" ORDER BY t.\"celuqqukY_kuRi\" LIMIT 1), '') AS \"vazimuRY\" FROM \"viRpaZY_vilYppattiyal\" i WHERE i.\"kuqqakY_kuRi\" = $1 AND i.\"niRuvaZam_kuRi\" = $2 ORDER BY i.\"vilYppattiyal_kuRi\" DESC LIMIT 6", [kuqqakY, niRuvaZam], aNmY_;
+    திரும்பு { nilYk_kuRi: 200, vitY_utal: { iZRYya_nAL: iZRu_, iZRYya_viRpaZY: { celuqqavENtiyaqu: iZRYya_[0].celuqqavENtiyaqu, eNNikkY: iZRYya_[0].eNNikkY }, mAqa_viRpaZY: { celuqqavENtiyaqu: mAqam_[0].celuqqavENtiyaqu, eNNikkY: mAqam_[0].eNNikkY },
+        carakku_maqippu: { peRumaqi: carakku_[0].peRumaqi, kYyiruppu: carakku_[0].kYyiruppu }, kuRYnqa_iruppu: kuRY_, virYvil_kAlAvaqi: { peRumaqi: virY_[0].peRumaqi, qokuqikaL: virY_[0].qokuqikaL },
+        kAlAvaqi_maqippu: { peRumaqi: mutinqa_[0].peRumaqi, qokuqikaL: mutinqa_[0].qokuqikaL }, celuqqavENtiya_niluvY: pat_[0].moqqam - qiru_[0].moqqam - celu_[0].moqqam,
+        pOkku: pOkku_, muqaZmY_paNtawkaL: muqal_, aNmYya: aNmY_ } };
+}

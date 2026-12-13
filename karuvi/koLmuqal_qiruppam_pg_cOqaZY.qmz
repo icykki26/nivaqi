@@ -1,0 +1,263 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Isha Maruff and Esan Maruff
+// __karuvi/koLmuqal_qiruppam_pg_cOqaZY.qmz — purchase bills, sales returns and purchase returns against a REAL PostgreSQL__
+// __Run:  NIVAQI_DB="host=127.0.0.1 port=54329 dbname=nivaqi user=nivaqi password=dev-only"  ETAMIL_JWT_SECRET=<any test secret>__
+// __      ETAMIL_PATH=<eTamil_lang with nUlakam>  etamil --vm karuvi/koLmuqal_qiruppam_pg_cOqaZY.qmz__
+// __Needs the migrations (itam/0001-0005) and the demo seed. Everything runs in ONE transaction that is rolled back.__
+// __The tax rate and the vendors are TEST DATA made here: they claim nothing about any regulation. Stock expires in 2030.__
+
+இறக்கு "nUlakam/cOqaZY/cOqaZY.qmz";
+இறக்கு "../atiqqaLam/atiqqaLam_kaLam.qmz";
+இறக்கு "../vaNikam/vaNikam_vazi.qmz";
+
+செயல் eNNu(kELvi, aLavurukkaL) {
+    தளம்_வினா kELvi, aLavurukkaL, va_;
+    திரும்பு va_[0].n;
+}
+// __iruppu_kaNakku() — the net balance of the stock account, in paise__
+செயல் iruppu_kaNakku() {
+    திரும்பு eNNu("SELECT COALESCE(SUM(l.\"paRRu\" - l.\"varavu\"), 0)::bigint AS n FROM \"nAtkuRippu_varicY\" l JOIN \"kaNakku\" a ON a.\"kaNakku_kuRi\" = l.\"kaNakku_kuRi\" WHERE a.\"kuRiccol\" = '1200' AND l.\"kuqqakY_kuRi\" = 1 AND l.\"niRuvaZam_kuRi\" = 1", []);
+}
+// __nakarvu_maqippu() — the total value of every stock move, in paise__
+செயல் nakarvu_maqippu() { திரும்பு eNNu("SELECT COALESCE(SUM(\"peRumaqi\"), 0)::bigint AS n FROM \"carakku_nakarvu\" WHERE \"kuqqakY_kuRi\" = 1 AND \"niRuvaZam_kuRi\" = 1", []); }
+// __kaNakkil_paRRu(பதிவு_எண், குறி) / kaNakkil_varavu — one account's side of one journal__
+செயல் kaNakkil_paRRu(paqivu_eN, kuRi) {
+    திரும்பு eNNu("SELECT COALESCE(SUM(l.\"paRRu\"), 0)::bigint AS n FROM \"nAtkuRippu\" j JOIN \"nAtkuRippu_varicY\" l ON l.\"nAtkuRippu_kuRi\" = j.\"nAtkuRippu_kuRi\" JOIN \"kaNakku\" a ON a.\"kaNakku_kuRi\" = l.\"kaNakku_kuRi\" WHERE j.\"AvaNa_eN\" = $1 AND a.\"kuRiccol\" = $2", [paqivu_eN, kuRi]);
+}
+செயல் kaNakkil_varavu(paqivu_eN, kuRi) {
+    திரும்பு eNNu("SELECT COALESCE(SUM(l.\"varavu\"), 0)::bigint AS n FROM \"nAtkuRippu\" j JOIN \"nAtkuRippu_varicY\" l ON l.\"nAtkuRippu_kuRi\" = j.\"nAtkuRippu_kuRi\" JOIN \"kaNakku\" a ON a.\"kaNakku_kuRi\" = l.\"kaNakku_kuRi\" WHERE j.\"AvaNa_eN\" = $1 AND a.\"kuRiccol\" = $2", [paqivu_eN, kuRi]);
+}
+
+Ottam = cOqaZY_qotakkam("PostgreSQL — purchase and returns");
+kaLam_iNY();
+
+// __--- the route's front door: these refuse BEFORE any transaction is opened --------------------------------------------__
+Ottam = camam(Ottam, vazi_kYyAL("", "{}", "viRpaZY").nilYk_kuRi, 401, "no token: 401");
+Ottam = camam(Ottam, vazi_kYyAL("Bearer not-a-token", "{}", "viRpaZY").nilYk_kuRi, 401, "a bad token: 401");
+nalla_cIttu = சீட்டு_ஆக்கு(ஜேசான்_ஆக்கு({ kuqqakY_kuRi: 1, niRuvaZam_kuRi: 1, payaZar_kuRi: 1, urimYkaL: ["*"] }), 600);
+kuRY_cIttu = சீட்டு_ஆக்கு(ஜேசான்_ஆக்கு({ kuqqakY_kuRi: 1, niRuvaZam_kuRi: 1 }), 600);
+urY_cIttu = சீட்டு_ஆக்கு(ஜேசான்_ஆக்கு({ kuqqakY_kuRi: "1", niRuvaZam_kuRi: 1, payaZar_kuRi: 1 }), 600);
+Ottam = camam(Ottam, vazi_kYyAL("Bearer " & kuRY_cIttu, "{}", "viRpaZY").nilYk_kuRi, 401, "a signed token that lacks user_id: 401");
+Ottam = camam(Ottam, vazi_kYyAL("Bearer " & urY_cIttu, "{}", "viRpaZY").nilYk_kuRi, 401, "a token whose tenant_id is text: 401");
+Ottam = camam(Ottam, vazi_kYyAL("Bearer " & nalla_cIttu, "{nope", "viRpaZY").nilYk_kuRi, 400, "a good token and bad JSON: 400");
+
+kaLam_parivarqqaZY_qotawku(1, 1);
+payaZar = { kuqqakY_kuRi: 1, niRuvaZam_kuRi: 1, payaZar_kuRi: 1 };
+iZRu_nAL = இன்று();
+
+// __--- test data ----------------------------------------------------------------------------------------------------------__
+தளம்_வினா "SELECT \"vakYppAtu_kuRi\" FROM \"alaku_vakYppAtu\" WHERE \"kuqqakY_kuRi\" = 1 AND \"peyar\" = 'tablet'", [], vakY;
+தளம்_செய் "INSERT INTO \"varivIqam\" (\"kuqqakY_kuRi\", \"eceseZ\", \"vIqam_urY\", \"natYmuRY_muqal\", \"caripArkkappattaqu\", \"mUlam\") VALUES (1, 'TEST-HSN', '12', '2026-01-01', FALSE, 'test data only')", [];
+தளம்_வினா "INSERT INTO \"paNtam\" (\"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"eskEyu\", \"peyar\", \"vakYppAtu_kuRi\", \"eceseZ\") VALUES (1, 1, 'PB-A', 'Test tablet', $1, 'TEST-HSN') RETURNING \"paNtam_kuRi\"", [vakY[0].vakYppAtu_kuRi], pa1;
+தளம்_வினா "INSERT INTO \"paNtam\" (\"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"eskEyu\", \"peyar\", \"vakYppAtu_kuRi\", \"eceseZ\") VALUES (1, 1, 'PB-B', 'Test second', $1, 'TEST-HSN') RETURNING \"paNtam_kuRi\"", [vakY[0].vakYppAtu_kuRi], pa2;
+தளம்_வினா "INSERT INTO \"paNtam\" (\"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"eskEyu\", \"peyar\", \"vakYppAtu_kuRi\", \"eceseZ\") VALUES (1, 1, 'PB-D', 'Test drug', $1, 'TEST-HSN') RETURNING \"paNtam_kuRi\"", [vakY[0].vakYppAtu_kuRi], pa3;
+தளம்_வினா "INSERT INTO \"paNtam\" (\"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"eskEyu\", \"peyar\", \"vakYppAtu_kuRi\", \"eceseZ\") VALUES (1, 1, 'PB-N', 'Test no rate', $1, 'NO-RATE-HSN') RETURNING \"paNtam_kuRi\"", [vakY[0].vakYppAtu_kuRi], pa4;
+தளம்_செய் "INSERT INTO \"marunqu\" (\"paNtam_kuRi\", \"kalavY\", \"vIriyam\", \"marunqaLavu_pativam\") VALUES ($1, 'test', '1', 'tablet')", [pa3[0].paNtam_kuRi];
+தளம்_வினா "INSERT INTO \"pawkALi\" (\"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"peyar\", \"iZam\", \"mAnilam_kuRiccol\", \"marunqu_urima_eN\", \"marunqu_urima_varY\") VALUES (1, 1, 'Licensed vendor', 'vendor', '33', 'TEST-LIC', '2030-12-31') RETURNING \"pawkALi_kuRi\"", [], vi1;
+தளம்_வினா "INSERT INTO \"pawkALi\" (\"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"peyar\", \"iZam\", \"mAnilam_kuRiccol\") VALUES (1, 1, 'Other state vendor', 'vendor', '29') RETURNING \"pawkALi_kuRi\"", [], vi2;
+தளம்_வினா "INSERT INTO \"pawkALi\" (\"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"peyar\", \"iZam\", \"mAnilam_kuRiccol\", \"marunqu_urima_eN\", \"marunqu_urima_varY\") VALUES (1, 1, 'Expired licence vendor', 'vendor', '33', 'OLD-LIC', '2020-01-01') RETURNING \"pawkALi_kuRi\"", [], vi3;
+தளம்_வினா "INSERT INTO \"pawkALi\" (\"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"peyar\", \"iZam\") VALUES (1, 1, 'No state vendor', 'vendor') RETURNING \"pawkALi_kuRi\"", [], vi4;
+தளம்_வினா "INSERT INTO \"pawkALi\" (\"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"peyar\", \"iZam\", \"mAnilam_kuRiccol\") VALUES (1, 1, 'A customer', 'customer', '33') RETURNING \"pawkALi_kuRi\"", [], vA1;
+po1 = pa1[0].paNtam_kuRi; po2 = pa2[0].paNtam_kuRi; po3 = pa3[0].paNtam_kuRi; po4 = pa4[0].paNtam_kuRi;
+viR1 = vi1[0].pawkALi_kuRi; viR2 = vi2[0].pawkALi_kuRi; viR3 = vi3[0].pawkALi_kuRi; viR4 = vi4[0].pawkALi_kuRi;
+
+muZ_iruppu = iruppu_kaNakku();
+muZ_nakarvu = nakarvu_maqippu();
+
+// __--- 1. a purchase: 100 paid + 10 free at 30.00, tax 12 percent, from a vendor in the same state ---------------------------__
+patti1 = ko_cey(payaZar, { viRpaZYyALar_kuRi: viR1, viRpaZYyALar_kuRippu: "V-001", pattiyalitta_nAL: iZRu_nAL, pattiyal_moqqam: 336000,
+                         varikaL: [{ paNtam_kuRi: po1, lAt_eN: "PB-1", kAlAvaqi_nAL: "2030-06-30", aLavu: 100, ilavacam_aLavu: 10, vIqam: 3000, emArpi: 5000 }] });
+Ottam = camam(Ottam, patti1.nilYk_kuRi, 200, "a purchase is accepted");
+u1 = patti1.vitY_utal;
+Ottam = camam(Ottam, u1.pattiyal_eN, "VB/2026-27/000001", "it takes the first bill number");
+Ottam = camam(Ottam, u1.peRukY_eN, "GR/2026-27/000001", "and the first receipt number");
+Ottam = camam(Ottam, u1.atippatY, 300000, "100 units at 30.00: the free 10 cost nothing");
+Ottam = camam(Ottam, u1.variqqokY, 36000, "12 percent input tax, ADDED to the vendor's tax-exclusive price");
+Ottam = camam(Ottam, u1.variqqokY_maqqiya + u1.variqqokY_mAnilam, u1.variqqokY, "inside the state it splits into CGST and SGST");
+Ottam = camam(Ottam, u1.variqqokY_oruwkiNYnqa, 0, "and no IGST");
+Ottam = camam(Ottam, u1.moqqam, 336000, "the vendor is owed base plus tax");
+qokuqi1 = u1.varikaL[0].qokuqi_kuRi;
+தளம்_வினா "SELECT COALESCE(SUM(\"aLavu\"), 0)::bigint AS q, COALESCE(SUM(\"peRumaqi\"), 0)::bigint AS v FROM \"carakku_nakarvu\" WHERE \"qokuqi_kuRi\" = $1", [qokuqi1], nakar;
+Ottam = camam(Ottam, nakar[0].q, 110, "110 units came in: paid plus free");
+Ottam = camam(Ottam, nakar[0].v, 300000, "carried at what was paid, so the average cost is 27.27 a unit");
+தளம்_வினா "SELECT \"nilYmY\", \"atippatY\", \"variqqokY_maqqiya\", \"variqqokY_mAnilam\", \"moqqam\", \"nAtkuRippu_kuRi\" FROM \"viRpaZYyALar_pattiyal\" WHERE \"pattiyal_kuRi\" = $1", [u1.pattiyal_kuRi], pil;
+Ottam = camam(Ottam, pil[0].nilYmY, "posted", "the bill is posted");
+Ottam = camam(Ottam, pil[0].atippatY + pil[0].variqqokY_maqqiya + pil[0].variqqokY_mAnilam, pil[0].moqqam, "stored base plus stored tax is the stored total");
+Ottam = camam(Ottam, kaNakkil_paRRu("VB/2026-27/000001", "1200"), 300000, "ledger: stock is debited the base");
+Ottam = camam(Ottam, kaNakkil_paRRu("VB/2026-27/000001", "1300") + kaNakkil_paRRu("VB/2026-27/000001", "1301"), 36000, "ledger: input CGST and SGST are debited");
+Ottam = camam(Ottam, kaNakkil_varavu("VB/2026-27/000001", "2000"), 336000, "ledger: the vendor is credited the whole");
+தளம்_வினா "SELECT \"atippatY\", \"variqqokY\", \"variqqokY_vIqam_urY\" FROM \"paNtawkaL_peRukY_varicY\" WHERE \"qokuqi_kuRi\" = $1", [qokuqi1], rava;
+Ottam = camam(Ottam, rava[0].atippatY, 300000, "the receipt line keeps its figures, so a return is priced from what was stored");
+Ottam = camam(Ottam, rava[0].variqqokY_vIqam_urY, "12", "and the rate it was taxed at");
+Ottam = camam(Ottam, iruppu_kaNakku() - muZ_iruppu, nakarvu_maqippu() - muZ_nakarvu, "the stock account moved by exactly the value of the stock moves");
+
+// __--- 2. refusals write nothing ---------------------------------------------------------------------------------------------__
+muZ_pil = eNNu("SELECT count(*) AS n FROM \"viRpaZYyALar_pattiyal\"", []);
+muZ_nakarvukaL = eNNu("SELECT count(*) AS n FROM \"carakku_nakarvu\"", []);
+muZ_paqivukaL = eNNu("SELECT count(*) AS n FROM \"nAtkuRippu\"", []);
+muZ_qokuqikaL = eNNu("SELECT count(*) AS n FROM \"qokuqi\"", []);
+nalla_vari = { paNtam_kuRi: po1, lAt_eN: "PB-2", kAlAvaqi_nAL: "2030-06-30", aLavu: 5, vIqam: 3000, emArpi: 5000 };
+Ottam = camam(Ottam, ko_cey(payaZar, { viRpaZYyALar_kuRi: viR1, viRpaZYyALar_kuRippu: "V-001", pattiyalitta_nAL: iZRu_nAL, varikaL: [nalla_vari] }).nilYk_kuRi, 409, "the same vendor invoice number twice is refused");
+Ottam = camam(Ottam, ko_cey(payaZar, { viRpaZYyALar_kuRi: viR1, viRpaZYyALar_kuRippu: "V-X1", pattiyalitta_nAL: iZRu_nAL, pattiyal_moqqam: 1, varikaL: [nalla_vari] }).nilYk_kuRi, 422, "a printed total that differs from ours is refused, not absorbed");
+Ottam = camam(Ottam, ko_cey(payaZar, { viRpaZYyALar_kuRi: 99999999, viRpaZYyALar_kuRippu: "V-X2", pattiyalitta_nAL: iZRu_nAL, varikaL: [nalla_vari] }).nilYk_kuRi, 404, "an unknown vendor");
+Ottam = camam(Ottam, ko_cey(payaZar, { viRpaZYyALar_kuRi: vA1[0].pawkALi_kuRi, viRpaZYyALar_kuRippu: "V-X3", pattiyalitta_nAL: iZRu_nAL, varikaL: [nalla_vari] }).nilYk_kuRi, 404, "a customer is not a vendor");
+Ottam = camam(Ottam, ko_cey(payaZar, { viRpaZYyALar_kuRi: viR4, viRpaZYyALar_kuRippu: "V-X4", pattiyalitta_nAL: iZRu_nAL, varikaL: [nalla_vari] }).nilYk_kuRi, 422, "a vendor with no state code is refused: the tax split cannot be guessed");
+Ottam = camam(Ottam, ko_cey(payaZar, { viRpaZYyALar_kuRi: viR1, viRpaZYyALar_kuRippu: "V-X5", pattiyalitta_nAL: iZRu_nAL, varikaL: [{ paNtam_kuRi: po4, lAt_eN: "N-1", kAlAvaqi_nAL: "2030-06-30", aLavu: 5, vIqam: 3000, emArpi: 5000 }] }).nilYk_kuRi, 422, "a product with no tax rate is refused, not bought at zero tax");
+Ottam = camam(Ottam, ko_cey(payaZar, { viRpaZYyALar_kuRi: viR1, viRpaZYyALar_kuRippu: "V-X5B", pattiyalitta_nAL: "2025-06-01", varikaL: [nalla_vari] }).nilYk_kuRi, 422, "a bill dated before the rate took effect is taxed by the rate of ITS date, so it has none and is refused");
+Ottam = camam(Ottam, ko_cey(payaZar, { viRpaZYyALar_kuRi: viR1, viRpaZYyALar_kuRippu: "V-X6", pattiyalitta_nAL: iZRu_nAL, varikaL: [{ paNtam_kuRi: 99999999, lAt_eN: "N-1", kAlAvaqi_nAL: "2030-06-30", aLavu: 5, vIqam: 3000, emArpi: 5000 }] }).nilYk_kuRi, 404, "an unknown product");
+Ottam = camam(Ottam, ko_cey(payaZar, { viRpaZYyALar_kuRi: viR1, viRpaZYyALar_kuRippu: "V-X7", pattiyalitta_nAL: iZRu_nAL, varikaL: [{ paNtam_kuRi: po1, lAt_eN: "PB-1", kAlAvaqi_nAL: "2030-06-30", aLavu: 5, vIqam: 3000, emArpi: 6000 }] }).nilYk_kuRi, 422, "the same lot with a different MRP is refused, not silently picked");
+Ottam = camam(Ottam, ko_cey(payaZar, { viRpaZYyALar_kuRi: viR1, viRpaZYyALar_kuRippu: "V-X8", pattiyalitta_nAL: iZRu_nAL, varikaL: [{ paNtam_kuRi: po1, lAt_eN: "OLD", kAlAvaqi_nAL: "2020-01-01", aLavu: 5, vIqam: 3000, emArpi: 5000 }] }).nilYk_kuRi, 422, "stock that is already expired is refused");
+Ottam = camam(Ottam, ko_cey(payaZar, { viRpaZYyALar_kuRi: viR1, viRpaZYyALar_kuRippu: "V-X9", pattiyalitta_nAL: iZRu_nAL, varikaL: [{ paNtam_kuRi: po1, lAt_eN: "LOW", kAlAvaqi_nAL: "2030-06-30", aLavu: 5, vIqam: 3000, emArpi: 2000 }] }).nilYk_kuRi, 422, "an MRP below the purchase rate is refused");
+Ottam = camam(Ottam, ko_cey(payaZar, { viRpaZYyALar_kuRi: viR1, viRpaZYyALar_kuRippu: "V-Y1", pattiyalitta_nAL: iZRu_nAL, varikaL: [{ paNtam_kuRi: po1, lAt_eN: "FREE", kAlAvaqi_nAL: "2030-06-30", aLavu: 5, vIqam: 0, emArpi: 5000 }] }).nilYk_kuRi, 422, "a bill that comes to zero is refused (a ledger entry of nothing cannot exist)");
+Ottam = camam(Ottam, ko_cey(payaZar, { viRpaZYyALar_kuRi: viR1, viRpaZYyALar_kuRippu: "V-Y2", pattiyalitta_nAL: iZRu_nAL, varikaL: [nalla_vari, nalla_vari] }).nilYk_kuRi, 400, "the same batch twice on one bill is refused");
+Ottam = camam(Ottam, ko_cey(payaZar, { viRpaZYyALar_kuRi: viR3, viRpaZYyALar_kuRippu: "V-Y3", pattiyalitta_nAL: iZRu_nAL, varikaL: [{ paNtam_kuRi: po3, lAt_eN: "D-1", kAlAvaqi_nAL: "2030-06-30", aLavu: 5, vIqam: 3000, emArpi: 5000 }] }).nilYk_kuRi, 422, "a drug from a vendor whose licence has run out is refused");
+Ottam = camam(Ottam, ko_cey(payaZar, { viRpaZYyALar_kuRi: viR2, viRpaZYyALar_kuRippu: "V-Y4", pattiyalitta_nAL: iZRu_nAL, varikaL: [{ paNtam_kuRi: po3, lAt_eN: "D-1", kAlAvaqi_nAL: "2030-06-30", aLavu: 5, vIqam: 3000, emArpi: 5000 }] }).nilYk_kuRi, 422, "a drug from a vendor with no licence on record is refused");
+// __types: none of these may stop the program__
+Ottam = camam(Ottam, ko_cey(payaZar, [1]).nilYk_kuRi, 400, "a request that is a list is refused");
+Ottam = camam(Ottam, ko_cey(payaZar, { viRpaZYyALar_kuRi: "1", viRpaZYyALar_kuRippu: "T1", pattiyalitta_nAL: iZRu_nAL, varikaL: [nalla_vari] }).nilYk_kuRi, 400, "a text vendor id");
+Ottam = camam(Ottam, ko_cey(payaZar, { viRpaZYyALar_kuRi: viR1, viRpaZYyALar_kuRippu: 5, pattiyalitta_nAL: iZRu_nAL, varikaL: [nalla_vari] }).nilYk_kuRi, 400, "a numeric vendor ref");
+Ottam = camam(Ottam, ko_cey(payaZar, { viRpaZYyALar_kuRi: viR1, viRpaZYyALar_kuRippu: "T2", pattiyalitta_nAL: "garbage", varikaL: [nalla_vari] }).nilYk_kuRi, 400, "a bill date that is not a date");
+Ottam = camam(Ottam, ko_cey(payaZar, { viRpaZYyALar_kuRi: viR1, viRpaZYyALar_kuRippu: "T3", pattiyalitta_nAL: iZRu_nAL, varikaL: "x" }).nilYk_kuRi, 400, "lines that are text");
+Ottam = camam(Ottam, ko_cey(payaZar, { viRpaZYyALar_kuRi: viR1, viRpaZYyALar_kuRippu: "T4", pattiyalitta_nAL: iZRu_nAL, varikaL: [{ paNtam_kuRi: po1, lAt_eN: "T", kAlAvaqi_nAL: "2030-02-30", aLavu: 5, vIqam: 3000, emArpi: 5000 }] }).nilYk_kuRi, 400, "an expiry that is not a real date (30 February)");
+Ottam = camam(Ottam, ko_cey(payaZar, { viRpaZYyALar_kuRi: viR1, viRpaZYyALar_kuRippu: "T5", pattiyalitta_nAL: iZRu_nAL, varikaL: [{ paNtam_kuRi: po1, lAt_eN: "T", kAlAvaqi_nAL: "2030-06-30", aLavu: "5", vIqam: 3000, emArpi: 5000 }] }).nilYk_kuRi, 400, "a text quantity");
+Ottam = camam(Ottam, ko_cey(payaZar, { viRpaZYyALar_kuRi: viR1, viRpaZYyALar_kuRippu: "T6", pattiyalitta_nAL: iZRu_nAL, varikaL: [{ paNtam_kuRi: po1, lAt_eN: "T", kAlAvaqi_nAL: "2030-06-30", aLavu: 5, vIqam: 30.5, emArpi: 5000 }] }).nilYk_kuRi, 400, "a fractional rate (paise are whole)");
+Ottam = camam(Ottam, ko_cey(payaZar, { viRpaZYyALar_kuRi: viR1, viRpaZYyALar_kuRippu: "T7", pattiyalitta_nAL: iZRu_nAL, varikaL: [{ paNtam_kuRi: po1, lAt_eN: "T", kAlAvaqi_nAL: "2030-06-30", aLavu: 5, ilavacam_aLavu: -1, vIqam: 3000, emArpi: 5000 }] }).nilYk_kuRi, 400, "negative free units");
+Ottam = camam(Ottam, ko_cey(payaZar, { viRpaZYyALar_kuRi: viR1, viRpaZYyALar_kuRippu: "T8", pattiyalitta_nAL: iZRu_nAL, varikaL: [{ paNtam_kuRi: po1, lAt_eN: 7, kAlAvaqi_nAL: "2030-06-30", aLavu: 5, vIqam: 3000, emArpi: 5000 }] }).nilYk_kuRi, 400, "a numeric lot number");
+Ottam = camam(Ottam, eNNu("SELECT count(*) AS n FROM \"viRpaZYyALar_pattiyal\"", []), muZ_pil, "no refusal wrote a bill");
+Ottam = camam(Ottam, eNNu("SELECT count(*) AS n FROM \"carakku_nakarvu\"", []), muZ_nakarvukaL, "or a stock move");
+Ottam = camam(Ottam, eNNu("SELECT count(*) AS n FROM \"nAtkuRippu\"", []), muZ_paqivukaL, "or a journal");
+Ottam = camam(Ottam, eNNu("SELECT count(*) AS n FROM \"qokuqi\"", []), muZ_qokuqikaL, "or a batch");
+
+// __--- 3. across states, and the same lot arriving again joins its batch ------------------------------------------------------__
+patti2 = ko_cey(payaZar, { viRpaZYyALar_kuRi: viR2, viRpaZYyALar_kuRippu: "O-1", pattiyalitta_nAL: iZRu_nAL, varikaL: [{ paNtam_kuRi: po2, lAt_eN: "PB-9", kAlAvaqi_nAL: "2030-06-30", aLavu: 10, vIqam: 1000, emArpi: 2000 }] });
+Ottam = camam(Ottam, patti2.nilYk_kuRi, 200, "a purchase from another state is accepted");
+Ottam = camam(Ottam, patti2.vitY_utal.variqqokY_oruwkiNYnqa, 1200, "all of its tax is IGST");
+Ottam = camam(Ottam, patti2.vitY_utal.variqqokY_maqqiya + patti2.vitY_utal.variqqokY_mAnilam, 0, "none of it CGST or SGST");
+Ottam = camam(Ottam, kaNakkil_paRRu("VB/2026-27/000002", "1302"), 1200, "ledger: input IGST is debited");
+patti3 = ko_cey(payaZar, { viRpaZYyALar_kuRi: viR1, viRpaZYyALar_kuRippu: "V-002", pattiyalitta_nAL: iZRu_nAL, varikaL: [{ paNtam_kuRi: po1, lAt_eN: "PB-1", kAlAvaqi_nAL: "2030-06-30", aLavu: 10, vIqam: 3200, emArpi: 5000 }] });
+Ottam = camam(Ottam, patti3.nilYk_kuRi, 200, "the same lot again is accepted");
+Ottam = camam(Ottam, patti3.vitY_utal.varikaL[0].qokuqi_kuRi, qokuqi1, "into the batch already held");
+Ottam = camam(Ottam, eNNu("SELECT count(*) AS n FROM \"qokuqi\" WHERE \"paNtam_kuRi\" = $1 AND \"lAt_eN\" = 'PB-1'", [po1]), 1, "so there is still one batch of that lot");
+Ottam = camam(Ottam, eNNu("SELECT COALESCE(SUM(\"aLavu\"), 0)::bigint AS n FROM \"carakku_nakarvu\" WHERE \"qokuqi_kuRi\" = $1", [qokuqi1]), 120, "now holding 120 units");
+
+// __--- 4. a sale, then returns of it -------------------------------------------------------------------------------------------__
+viRpaZY = viR_cey(payaZar, { varikaL: [{ paNtam_kuRi: po1, aLavu: 40 }], celuqqal: "cash" });
+Ottam = camam(Ottam, viRpaZY.nilYk_kuRi, 200, "a sale of 40 from the purchased batch");
+iZvAys = viRpaZY.vitY_utal.vilYppattiyal_kuRi;
+viR_eN = viRpaZY.vitY_utal.AvaNa_eN;
+தளம்_வினா "SELECT \"celuqqavENtiyaqu\", \"atippatY\", \"variqqokY\", \"celavu\" FROM \"viRpaZY_vilYppattiyal_varicY\" WHERE \"vilYppattiyal_kuRi\" = $1 AND \"qokuqi_kuRi\" = $2", [iZvAys, qokuqi1], vari_mUlam;
+Ottam = camam(Ottam, vari_mUlam[0].celuqqavENtiyaqu, 200000, "the line was 40 at 50.00");
+Ottam = camam(Ottam, vari_mUlam[0].atippatY + vari_mUlam[0].variqqokY, vari_mUlam[0].celuqqavENtiyaqu, "its base and tax add up to the payable");
+
+muZ_iruppu2 = iruppu_kaNakku();
+muZ_nakarvu2 = nakarvu_maqippu();
+qirumpal1 = qivi_cey(payaZar, { vilYppattiyal_kuRi: iZvAys, kAraNam: "customer returned 10", varikaL: [{ qokuqi_kuRi: qokuqi1, aLavu: 10 }], maRumuyaRciq_qiRavu: "R1" });
+Ottam = camam(Ottam, qirumpal1.nilYk_kuRi, 200, "10 of the 40 come back");
+Ottam = camam(Ottam, qirumpal1.vitY_utal.AvaNa_eN, "SR/2026-27/000001", "the return takes its own number");
+Ottam = camam(Ottam, qirumpal1.vitY_utal.qiruppappaNam, 50000, "a quarter of the payable is refunded");
+தளம்_வினா "SELECT \"aLavu\", \"celuqqavENtiyaqu\", \"atippatY\", \"variqqokY\", \"celavu\" FROM \"viRpaZY_qiruppam_varicY\" WHERE \"qiruppam_kuRi\" = $1", [qirumpal1.vitY_utal.qiruppam_kuRi], ra1;
+Ottam = camam(Ottam, ra1[0].celuqqavENtiyaqu, 50000, "the return line stores its share");
+Ottam = camam(Ottam, ra1[0].atippatY + ra1[0].variqqokY, ra1[0].celuqqavENtiyaqu, "base plus tax is the payable");
+தளம்_வினா "SELECT \"aLavu\", \"peRumaqi\" FROM \"carakku_nakarvu\" WHERE \"mUlam_vakYmY\" = 'viRpaZY_qiruppam' AND \"mUlam_kuRi\" = $1", [qirumpal1.vitY_utal.qiruppam_kuRi], nakar2;
+Ottam = camam(Ottam, nakar2[0].aLavu, 10, "stock goes back into its batch");
+Ottam = camam(Ottam, nakar2[0].peRumaqi, ra1[0].celavu, "at the cost it left at");
+Ottam = camam(Ottam, kaNakkil_varavu("SR/2026-27/000001", "1000"), 50000, "ledger: the cash refund is credited");
+Ottam = camam(Ottam, kaNakkil_paRRu("SR/2026-27/000001", "4000"), ra1[0].atippatY, "ledger: revenue is debited the base");
+Ottam = camam(Ottam, kaNakkil_paRRu("SR/2026-27/000001", "2201") + kaNakkil_paRRu("SR/2026-27/000001", "2202"), ra1[0].variqqokY, "ledger: output tax is debited");
+Ottam = camam(Ottam, kaNakkil_paRRu("SR/2026-27/000001", "1200"), ra1[0].celavu, "ledger: stock is debited the cost");
+Ottam = camam(Ottam, kaNakkil_varavu("SR/2026-27/000001", "5000"), ra1[0].celavu, "ledger: cost of sales is credited");
+Ottam = camam(Ottam, iruppu_kaNakku() - muZ_iruppu2, nakarvu_maqippu() - muZ_nakarvu2, "the stock account moved by exactly the value of the stock moves");
+
+mIL2 = qivi_cey(payaZar, { vilYppattiyal_kuRi: iZvAys, kAraNam: "customer returned 10", varikaL: [{ qokuqi_kuRi: qokuqi1, aLavu: 10 }], maRumuyaRciq_qiRavu: "R1" });
+Ottam = camam(Ottam, mIL2.vitY_utal.AvaNa_eN, "SR/2026-27/000001", "a retried key answers with the same return");
+Ottam = uRuqicey(Ottam, mIL2.vitY_utal.maRupatiyum, "marked as a replay");
+Ottam = camam(Ottam, eNNu("SELECT count(*) AS n FROM \"viRpaZY_qiruppam\" WHERE \"vilYppattiyal_kuRi\" = $1", [iZvAys]), 1, "and there is still one return");
+
+mEl = qivi_cey(payaZar, { vilYppattiyal_kuRi: iZvAys, kAraNam: "too many", varikaL: [{ qokuqi_kuRi: qokuqi1, aLavu: 31 }] });
+Ottam = camam(Ottam, mEl.nilYk_kuRi, 409, "31 more than the 30 still returnable is refused");
+Ottam = camam(Ottam, qivi_cey(payaZar, { vilYppattiyal_kuRi: iZvAys, kAraNam: "x", varikaL: [{ qokuqi_kuRi: 99999999, aLavu: 1 }] }).nilYk_kuRi, 404, "a batch that is not on the invoice");
+Ottam = camam(Ottam, qivi_cey(payaZar, { vilYppattiyal_kuRi: 99999999, kAraNam: "x", varikaL: [{ qokuqi_kuRi: qokuqi1, aLavu: 1 }] }).nilYk_kuRi, 404, "an invoice that does not exist");
+Ottam = camam(Ottam, qivi_cey(payaZar, { vilYppattiyal_kuRi: iZvAys, varikaL: [{ qokuqi_kuRi: qokuqi1, aLavu: 1 }] }).nilYk_kuRi, 400, "a return needs a reason");
+Ottam = camam(Ottam, qivi_cey(payaZar, { vilYppattiyal_kuRi: iZvAys, kAraNam: "", varikaL: [{ qokuqi_kuRi: qokuqi1, aLavu: 1 }] }).nilYk_kuRi, 400, "an empty reason is no reason");
+Ottam = camam(Ottam, qivi_cey(payaZar, { vilYppattiyal_kuRi: iZvAys, kAraNam: "x", varikaL: [{ qokuqi_kuRi: qokuqi1, aLavu: 0 }] }).nilYk_kuRi, 400, "a zero quantity");
+Ottam = camam(Ottam, qivi_cey(payaZar, { vilYppattiyal_kuRi: iZvAys, kAraNam: "x", varikaL: [{ qokuqi_kuRi: qokuqi1, aLavu: "3" }] }).nilYk_kuRi, 400, "a text quantity");
+Ottam = camam(Ottam, qivi_cey(payaZar, { vilYppattiyal_kuRi: iZvAys, kAraNam: "x", celuqqal: "cheque", varikaL: [{ qokuqi_kuRi: qokuqi1, aLavu: 1 }] }).nilYk_kuRi, 400, "an unknown refund method");
+Ottam = camam(Ottam, qivi_cey(payaZar, { vilYppattiyal_kuRi: "1", kAraNam: "x", varikaL: [{ qokuqi_kuRi: qokuqi1, aLavu: 1 }] }).nilYk_kuRi, 400, "a text invoice id");
+Ottam = camam(Ottam, qivi_cey(payaZar, { vilYppattiyal_kuRi: iZvAys, kAraNam: "x", varikaL: [{ qokuqi_kuRi: qokuqi1, aLavu: 1 }, { qokuqi_kuRi: qokuqi1, aLavu: 1 }] }).nilYk_kuRi, 400, "the same batch twice in one return");
+
+// __the rest in two steps: the last return takes EXACTLY what is left, so the three returns add up to the sale, to the paisa__
+qirumpal2 = qivi_cey(payaZar, { vilYppattiyal_kuRi: iZvAys, kAraNam: "customer returned 7 more", celuqqal: "upi", varikaL: [{ qokuqi_kuRi: qokuqi1, aLavu: 7 }] });
+Ottam = camam(Ottam, qirumpal2.nilYk_kuRi, 200, "7 more come back, refunded by upi");
+Ottam = camam(Ottam, kaNakkil_varavu("SR/2026-27/000002", "1100"), qirumpal2.vitY_utal.qiruppappaNam, "ledger: the upi refund is credited to the bank account, not cash");
+qirumpal3 = qivi_cey(payaZar, { vilYppattiyal_kuRi: iZvAys, kAraNam: "the rest", varikaL: [{ qokuqi_kuRi: qokuqi1, aLavu: 23 }] });
+Ottam = camam(Ottam, qirumpal3.nilYk_kuRi, 200, "the last 23 come back");
+தளம்_வினா "SELECT SUM(l.\"aLavu\")::bigint AS q, SUM(l.\"celuqqavENtiyaqu\")::bigint AS p, SUM(l.\"atippatY\")::bigint AS b, SUM(l.\"variqqokY\")::bigint AS t, SUM(l.\"celavu\")::bigint AS c FROM \"viRpaZY_qiruppam_varicY\" l JOIN \"viRpaZY_qiruppam\" r ON r.\"qiruppam_kuRi\" = l.\"qiruppam_kuRi\" WHERE r.\"vilYppattiyal_kuRi\" = $1", [iZvAys], kUtuqal;
+Ottam = camam(Ottam, kUtuqal[0].q, 40, "all 40 units are back");
+Ottam = camam(Ottam, kUtuqal[0].p, vari_mUlam[0].celuqqavENtiyaqu, "the returns add up to the original payable exactly");
+Ottam = camam(Ottam, kUtuqal[0].b, vari_mUlam[0].atippatY, "to the original base exactly");
+Ottam = camam(Ottam, kUtuqal[0].t, vari_mUlam[0].variqqokY, "to the original tax exactly");
+Ottam = camam(Ottam, kUtuqal[0].c, vari_mUlam[0].celavu, "and to the original cost exactly, though it does not divide evenly");
+Ottam = camam(Ottam, qivi_cey(payaZar, { vilYppattiyal_kuRi: iZvAys, kAraNam: "x", varikaL: [{ qokuqi_kuRi: qokuqi1, aLavu: 1 }] }).nilYk_kuRi, 409, "nothing more can be returned");
+Ottam = camam(Ottam, eNNu("SELECT COALESCE(SUM(\"aLavu\"), 0)::bigint AS n FROM \"carakku_nakarvu\" WHERE \"qokuqi_kuRi\" = $1", [qokuqi1]), 120, "the batch is back to 120 units");
+Ottam = camam(Ottam, iruppu_kaNakku() - muZ_iruppu, nakarvu_maqippu() - muZ_nakarvu, "and the stock account still agrees with the stock moves");
+
+// __--- 5. a second sale, then goods back to the vendor -----------------------------------------------------------------------__
+viRpaZY2 = viR_cey(payaZar, { varikaL: [{ paNtam_kuRi: po1, aLavu: 70 }], celuqqal: "cash" });
+Ottam = camam(Ottam, viRpaZY2.nilYk_kuRi, 200, "70 sold, leaving 50 on the shelf");
+pil1 = u1.pattiyal_kuRi;
+aqikam = qiko_cey(payaZar, { pattiyal_kuRi: pil1, kAraNam: "damaged", varikaL: [{ qokuqi_kuRi: qokuqi1, aLavu: 51 }] });
+Ottam = camam(Ottam, aqikam.nilYk_kuRi, 409, "51 is more than the 50 on the shelf: sold goods cannot go back to the vendor");
+muZ_iruppu3 = iruppu_kaNakku();
+muZ_nakarvu3 = nakarvu_maqippu();
+vi_qirumpal1 = qiko_cey(payaZar, { pattiyal_kuRi: pil1, kAraNam: "damaged in transit", varikaL: [{ qokuqi_kuRi: qokuqi1, aLavu: 10 }], maRumuyaRciq_qiRavu: "P1" });
+Ottam = camam(Ottam, vi_qirumpal1.nilYk_kuRi, 200, "10 go back to the vendor");
+Ottam = camam(Ottam, vi_qirumpal1.vitY_utal.AvaNa_eN, "PR/2026-27/000001", "the return takes its own number");
+Ottam = camam(Ottam, vi_qirumpal1.vitY_utal.atippatY, 27273, "10 of 110 units carry 27273 of the 300000 paid (the free units share the cost)");
+Ottam = camam(Ottam, vi_qirumpal1.vitY_utal.variqqokY, 3273, "and 3273 of the 36000 tax");
+Ottam = camam(Ottam, vi_qirumpal1.vitY_utal.moqqam, vi_qirumpal1.vitY_utal.atippatY + vi_qirumpal1.vitY_utal.variqqokY, "the vendor's credit is base plus tax");
+Ottam = camam(Ottam, kaNakkil_paRRu("PR/2026-27/000001", "2000"), vi_qirumpal1.vitY_utal.moqqam, "ledger: the vendor is debited");
+Ottam = camam(Ottam, kaNakkil_varavu("PR/2026-27/000001", "1200"), vi_qirumpal1.vitY_utal.atippatY, "ledger: stock is credited the base");
+Ottam = camam(Ottam, kaNakkil_varavu("PR/2026-27/000001", "1300") + kaNakkil_varavu("PR/2026-27/000001", "1301"), vi_qirumpal1.vitY_utal.variqqokY, "ledger: input tax is credited back");
+தளம்_வினா "SELECT \"aLavu\", \"peRumaqi\" FROM \"carakku_nakarvu\" WHERE \"mUlam_vakYmY\" = 'koLmuqal_qiruppam' AND \"mUlam_kuRi\" = $1", [vi_qirumpal1.vitY_utal.qiruppam_kuRi], nakar3;
+Ottam = camam(Ottam, nakar3[0].aLavu, -10, "10 units leave the shelf");
+Ottam = camam(Ottam, nakar3[0].peRumaqi, -27273, "valued at the share of what was paid");
+Ottam = camam(Ottam, iruppu_kaNakku() - muZ_iruppu3, nakarvu_maqippu() - muZ_nakarvu3, "the stock account moved by exactly the value of the stock moves");
+mIL3 = qiko_cey(payaZar, { pattiyal_kuRi: pil1, kAraNam: "damaged in transit", varikaL: [{ qokuqi_kuRi: qokuqi1, aLavu: 10 }], maRumuyaRciq_qiRavu: "P1" });
+Ottam = camam(Ottam, mIL3.vitY_utal.AvaNa_eN, "PR/2026-27/000001", "a retried key answers with the same return");
+Ottam = camam(Ottam, eNNu("SELECT count(*) AS n FROM \"koLmuqal_qiruppam\" WHERE \"pattiyal_kuRi\" = $1", [pil1]), 1, "and there is still one return");
+Ottam = camam(Ottam, qiko_cey(payaZar, { pattiyal_kuRi: 99999999, kAraNam: "x", varikaL: [{ qokuqi_kuRi: qokuqi1, aLavu: 1 }] }).nilYk_kuRi, 404, "a bill that does not exist");
+Ottam = camam(Ottam, qiko_cey(payaZar, { pattiyal_kuRi: pil1, kAraNam: "x", varikaL: [{ qokuqi_kuRi: 99999999, aLavu: 1 }] }).nilYk_kuRi, 404, "a batch that does not exist");
+Ottam = camam(Ottam, qiko_cey(payaZar, { pattiyal_kuRi: u1.pattiyal_kuRi, varikaL: [{ qokuqi_kuRi: qokuqi1, aLavu: 1 }] }).nilYk_kuRi, 400, "a return needs a reason");
+Ottam = camam(Ottam, qiko_cey(payaZar, { pattiyal_kuRi: patti2.vitY_utal.pattiyal_kuRi, kAraNam: "x", varikaL: [{ qokuqi_kuRi: qokuqi1, aLavu: 1 }] }).nilYk_kuRi, 404, "a batch that is on another bill");
+
+// __the remaining 40 on the shelf can go; the 70 that were SOLD cannot, so the bill is never fully returned__
+vi_qirumpal2 = qiko_cey(payaZar, { pattiyal_kuRi: pil1, kAraNam: "recall of the lot", varikaL: [{ qokuqi_kuRi: qokuqi1, aLavu: 40 }] });
+Ottam = camam(Ottam, vi_qirumpal2.nilYk_kuRi, 200, "the 40 still on the shelf go back");
+Ottam = camam(Ottam, eNNu("SELECT COALESCE(SUM(\"aLavu\"), 0)::bigint AS n FROM \"carakku_nakarvu\" WHERE \"qokuqi_kuRi\" = $1", [qokuqi1]), 0, "the batch is empty");
+Ottam = camam(Ottam, qiko_cey(payaZar, { pattiyal_kuRi: pil1, kAraNam: "x", varikaL: [{ qokuqi_kuRi: qokuqi1, aLavu: 1 }] }).nilYk_kuRi, 409, "nothing is left to return");
+
+// __--- 6. returning a whole bill piece by piece gives back exactly what was paid ---------------------------------------------__
+patti4 = ko_cey(payaZar, { viRpaZYyALar_kuRi: viR1, viRpaZYyALar_kuRippu: "V-003", pattiyalitta_nAL: iZRu_nAL, varikaL: [{ paNtam_kuRi: po2, lAt_eN: "PB-7", kAlAvaqi_nAL: "2030-06-30", aLavu: 3, vIqam: 337, emArpi: 900 }] });
+Ottam = camam(Ottam, patti4.nilYk_kuRi, 200, "a small bill: 3 units at 3.37");
+Ottam = camam(Ottam, patti4.vitY_utal.atippatY, 1011, "base 10.11");
+Ottam = camam(Ottam, patti4.vitY_utal.variqqokY, 121, "tax 1.2132 rounds to 1.21");
+qokuqi4 = patti4.vitY_utal.varikaL[0].qokuqi_kuRi;
+oZRu_qirumpal = qiko_cey(payaZar, { pattiyal_kuRi: patti4.vitY_utal.pattiyal_kuRi, kAraNam: "one at a time", varikaL: [{ qokuqi_kuRi: qokuqi4, aLavu: 1 }] });
+iraNtu_qirumpal = qiko_cey(payaZar, { pattiyal_kuRi: patti4.vitY_utal.pattiyal_kuRi, kAraNam: "one at a time", varikaL: [{ qokuqi_kuRi: qokuqi4, aLavu: 1 }] });
+mUZRu_qirumpal = qiko_cey(payaZar, { pattiyal_kuRi: patti4.vitY_utal.pattiyal_kuRi, kAraNam: "one at a time", varikaL: [{ qokuqi_kuRi: qokuqi4, aLavu: 1 }] });
+Ottam = camam(Ottam, oZRu_qirumpal.nilYk_kuRi + iraNtu_qirumpal.nilYk_kuRi + mUZRu_qirumpal.nilYk_kuRi, 600, "three single-unit returns are accepted");
+தளம்_வினா "SELECT SUM(l.\"atippatY\")::bigint AS b, SUM(l.\"variqqokY\")::bigint AS t FROM \"koLmuqal_qiruppam_varicY\" l JOIN \"koLmuqal_qiruppam\" r ON r.\"qiruppam_kuRi\" = l.\"qiruppam_kuRi\" WHERE r.\"pattiyal_kuRi\" = $1", [patti4.vitY_utal.pattiyal_kuRi], kU;
+Ottam = camam(Ottam, kU[0].b, 1011, "together they return exactly the base paid, not 1010 or 1012");
+Ottam = camam(Ottam, kU[0].t, 121, "and exactly the tax (40 + 41 + 40), though 121 does not divide by 3");
+Ottam = camam(Ottam, qiko_cey(payaZar, { pattiyal_kuRi: patti4.vitY_utal.pattiyal_kuRi, kAraNam: "x", varikaL: [{ qokuqi_kuRi: qokuqi4, aLavu: 1 }] }).nilYk_kuRi, 409, "a fourth is refused: the bill is fully returned");
+
+// __--- the books as a whole ---------------------------------------------------------------------------------------------------__
+Ottam = camam(Ottam, iruppu_kaNakku() - muZ_iruppu, nakarvu_maqippu() - muZ_nakarvu, "after all of it the stock account equals the value of the stock moves");
+தளம்_வினா "SELECT COALESCE(SUM(l.\"paRRu\"), 0)::bigint AS d, COALESCE(SUM(l.\"varavu\"), 0)::bigint AS c FROM \"nAtkuRippu_varicY\" l WHERE l.\"kuqqakY_kuRi\" = 1 AND l.\"niRuvaZam_kuRi\" = 1", [], mo;
+Ottam = camam(Ottam, mo[0].d, mo[0].c, "the trial balance balances: total debits equal total credits");
+
+kaLam_qirumpu();
+Ottam = camam(Ottam, eNNu("SELECT count(*) AS n FROM \"viRpaZYyALar_pattiyal\"", []), 0, "after ROLLBACK nothing of this test was kept");
+Ottam = camam(Ottam, eNNu("SELECT count(*) AS n FROM \"viRpaZY_qiruppam\"", []), 0, "no sales return either");
+
+cOqaZY_mutivu(Ottam);

@@ -10,46 +10,46 @@
 
 இறக்கு "nUlakam/atiqqaLam/atiqqaLam.qmz";
 
-// kaLam_இணை() — connect using the environment only. The default is obviously wrong in production.
-செயல் kaLam_இணை() {
+// __kaLam_iNY() — connect using the environment only. The default is obviously wrong in production.__
+செயல் kaLam_iNY() {
     தளம்_இணை போச்குரசீகுல், சூழல்("NIVAQI_DB", "host=localhost dbname=nivaqi user=nivaqi password=CHANGE-ME");
 }
 
-// kaLam_பரிவர்த்தனை_தொடங்கு(குத்தகை, நிறுவனம்) — BEGIN, and tell row-level security who is asking (SET LOCAL).
-// __RLS is a second lock only; the application predicate in atiqqaLam_வினா_ஆக்கு is the authority (open question Q18).__
-செயல் kaLam_பரிவர்த்தனை_தொடங்கு(குத்தகை, நிறுவனம்) {
+// __kaLam_parivarqqaZY_qotawku(குத்தகை, நிறுவனம்) — BEGIN, and tell row-level security who is asking (SET LOCAL).__
+// __RLS is a second lock only; the application predicate in atiqqaLam_viZA_Akku is the authority (open question Q18).__
+செயல் kaLam_parivarqqaZY_qotawku(kuqqakY, niRuvaZam) {
     தளம்_செய் "BEGIN", [];
-    தளம்_செய் "SELECT set_config('app.tenant_id', $1, true), set_config('app.company_id', $2, true)", ["" & குத்தகை, "" & நிறுவனம்];
+    தளம்_செய் "SELECT set_config('app.tenant_id', $1, true), set_config('app.company_id', $2, true)", ["" & kuqqakY, "" & niRuvaZam];
 }
 
-// kaLam_படிக்க_தொடங்கு(குத்தகை, நிறுவனம்) — a READ-ONLY transaction on ONE snapshot, for reports.
+// __kaLam_patikka_qotawku(குத்தகை, நிறுவனம்) — a READ-ONLY transaction on ONE snapshot, for reports.__
 // __REPEATABLE READ: every query in the report sees the same data, so a total and the rows beneath it cannot disagree; READ ONLY: a report cannot write by mistake.__
-செயல் kaLam_படிக்க_தொடங்கு(குத்தகை, நிறுவனம்) {
+செயல் kaLam_patikka_qotawku(kuqqakY, niRuvaZam) {
     தளம்_செய் "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY", [];
-    தளம்_செய் "SELECT set_config('app.tenant_id', $1, true), set_config('app.company_id', $2, true)", ["" & குத்தகை, "" & நிறுவனம்];
+    தளம்_செய் "SELECT set_config('app.tenant_id', $1, true), set_config('app.company_id', $2, true)", ["" & kuqqakY, "" & niRuvaZam];
 }
 
-// kaLam_முடி() — COMMIT; kaLam_திரும்பு() — ROLLBACK. These are the only two places these words are written.
-செயல் kaLam_முடி() { தளம்_செய் "COMMIT", []; }
-செயல் kaLam_திரும்பு() { தளம்_செய் "ROLLBACK", []; }
+// __kaLam_muti() — COMMIT; kaLam_qirumpu() — ROLLBACK. These are the only two places these words are written.__
+செயல் kaLam_muti() { தளம்_செய் "COMMIT", []; }
+செயல் kaLam_qirumpu() { தளம்_செய் "ROLLBACK", []; }
 
-// kaLam_தணிக்கை(குத்தகை, நிறுவனம், பயனர், செயல்_பெயர், பொருள்_வகை, பொருள்_குறி, பிறகு)
+// __kaLam_qaNikkY(குத்தகை, நிறுவனம், பயனர், செயல்_பெயர், பொருள்_வகை, பொருள்_குறி, பிறகு)__
 // __one append-only audit row. The "before" image is added by the caller when it has one.__
-செயல் kaLam_தணிக்கை(குத்தகை, நிறுவனம், பயனர், செயல்_பெயர், பொருள்_வகை, பொருள்_குறி, பிறகு) {
-    தளம்_செய் "INSERT INTO audit_log (tenant_id, company_id, user_id, action, entity, entity_id, after_json) VALUES ($1, $2, $3, $4, $5, $6, $7::text::jsonb)",
-              [குத்தகை, நிறுவனம், பயனர், செயல்_பெயர், பொருள்_வகை, பொருள்_குறி, ஜேசான்_ஆக்கு(பிறகு)];
+செயல் kaLam_qaNikkY(kuqqakY, niRuvaZam, payaZar, ceyal_peyar, poruL_vakY, poruL_kuRi, piRaku) {
+    தளம்_செய் "INSERT INTO \"qaNikkY_varalARu\" (\"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"payaZar_kuRi\", \"ceyaRpAtu\", \"poruNmY\", \"poruNmY_kuRi\", \"piZ_jEcAZ\") VALUES ($1, $2, $3, $4, $5, $6, $7::text::jsonb)",
+              [kuqqakY, niRuvaZam, payaZar, ceyal_peyar, poruL_vakY, poruL_kuRi, ஜேசான்_ஆக்கு(piRaku)];
 }
 
-// kaLam_அடுத்த_எண்(குத்தகை, நிறுவனம், ஆவண_வகை, நிதியாண்டு) — a gapless document number.
-// __The row is locked (FOR UPDATE) so two sales cannot take the same number; the format is atiqqaLam_ஆவண_எண்.__
-செயல் kaLam_அடுத்த_எண்(குத்தகை, நிறுவனம், ஆவண_வகை, நிதியாண்டு) {
-    தளம்_வினா "SELECT prefix, next_value FROM doc_sequence WHERE tenant_id = $1 AND company_id = $2 AND doc_type = $3 AND fiscal_year = $4 FOR UPDATE",
-              [குத்தகை, நிறுவனம், ஆவண_வகை, நிதியாண்டு], வரிசை_;
-    (நீளம்(வரிசை_) == 0) எனில் {
-        திரும்பு தவறு("எண் தொடர் அமைக்கப்படவில்லை: " & ஆவண_வகை & "  (no number series set up)");
+// __kaLam_atuqqa_eN(குத்தகை, நிறுவனம், ஆவண_வகை, நிதியாண்டு) — a gapless document number.__
+// __The row is locked (FOR UPDATE) so two sales cannot take the same number; the format is atiqqaLam_AvaNa_eN.__
+செயல் kaLam_atuqqa_eN(kuqqakY, niRuvaZam, AvaNa_vakY, niqiyANtu) {
+    தளம்_வினா "SELECT \"muZZottu\", \"atuqqa_peRumaqi\" FROM \"AvaNaq_qotar\" WHERE \"kuqqakY_kuRi\" = $1 AND \"niRuvaZam_kuRi\" = $2 AND \"AvaNam_vakYmY\" = $3 AND \"niqi_ANtu\" = $4 FOR UPDATE",
+              [kuqqakY, niRuvaZam, AvaNa_vakY, niqiyANtu], varicY_;
+    (நீளம்(varicY_) == 0) எனில் {
+        திரும்பு தவறு("எண் தொடர் அமைக்கப்படவில்லை: " & AvaNa_vakY & "  (no number series set up)");
     }
-    எண்_வரி = வரிசை_[0];
-    தளம்_செய் "UPDATE doc_sequence SET next_value = next_value + 1 WHERE tenant_id = $1 AND company_id = $2 AND doc_type = $3 AND fiscal_year = $4",
-              [குத்தகை, நிறுவனம், ஆவண_வகை, நிதியாண்டு];
-    திரும்பு atiqqaLam_ஆவண_எண்(எண்_வரி.prefix, நிதியாண்டு, எண்_வரி.next_value);
+    eN_vari = varicY_[0];
+    தளம்_செய் "UPDATE \"AvaNaq_qotar\" SET \"atuqqa_peRumaqi\" = \"atuqqa_peRumaqi\" + 1 WHERE \"kuqqakY_kuRi\" = $1 AND \"niRuvaZam_kuRi\" = $2 AND \"AvaNam_vakYmY\" = $3 AND \"niqi_ANtu\" = $4",
+              [kuqqakY, niRuvaZam, AvaNa_vakY, niqiyANtu];
+    திரும்பு atiqqaLam_AvaNa_eN(eN_vari.muZZottu, niqiyANtu, eN_vari.atuqqa_peRumaqi);
 }

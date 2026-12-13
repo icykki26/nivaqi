@@ -10,17 +10,17 @@
 
 இறக்கு "qamiz_iNY.qmz";
 
-வேர் = சூழல்("NIVAQI_ROOT", ".");
-ஆவணங்கள் = ஆவணங்கள்_தேடு(வேர்);
-சிக்கல்கள் = இணை_சிக்கல்கள்(வேர்);
+vEr = சூழல்("NIVAQI_ROOT", ".");
+AvaNawkaL = AvaNawkaL_qEtu(vEr);
+cikkalkaL = iNY_cikkalkaL(vEr);
 
-(நீளம்(சிக்கல்கள்) == 0) எனில் {
-    அச்சு "✓ " & நீளம்(ஆவணங்கள்) & " documents checked, every one has its Tamil twin  (தமிழ் இணை உள்ளது)";
+(நீளம்(cikkalkaL) == 0) எனில் {
+    அச்சு "✓ " & நீளம்(AvaNawkaL) & " documents checked, every one has its Tamil twin  (தமிழ் இணை உள்ளது)";
 }
 இன்றேல் {
-    ஒவ்வொரு ஒன்று இல் சிக்கல்கள் {
-        அச்சு "✗ " & ஒன்று;
+    ஒவ்வொரு oZRu இல் cikkalkaL {
+        அச்சு "✗ " & oZRu;
     }
-    அச்சு நீளம்(சிக்கல்கள்) & " problem(s) in " & நீளம்(ஆவணங்கள்) & " documents";
+    அச்சு நீளம்(cikkalkaL) & " problem(s) in " & நீளம்(AvaNawkaL) & " documents";
     வெளியேறு(1);
 }

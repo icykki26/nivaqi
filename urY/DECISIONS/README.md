@@ -72,3 +72,4 @@ Number it in sequence. Say what the context was, what was decided, why, and
 what it costs. Record what was rejected — a decision whose alternatives are not
 written down gets made again. When one is superseded, mark it so and link
 forward rather than editing it.
+- [0021](0021-ezuqqu-names-and-edge-translation.md) — every name is ezuqqu; the front end translates at the edge

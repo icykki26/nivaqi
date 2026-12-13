@@ -1,0 +1,302 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Isha Maruff and Esan Maruff
+// __மாதிரி ஏற்று — loads a demo pharmacy: users, vendors, customers, about fifty products, stock bought over ten weeks, ten weeks of sales, returns, payments and write-offs__
+//
+// __Run once, on a database that has the migrations (itam/) and the base seed (payiRci/0001_mAqiri.sql) and NOTHING else:__
+// __  NIVAQI_DB="host=127.0.0.1 port=54329 dbname=nivaqi user=nivaqi password=dev-only" ETAMIL_PATH=<eTamil_lang with nUlakam> etamil --vm payiRci/mAqiri_ERRu.qmz__
+// __Everything is written by the SAME code the application runs (the purchase, the sale, the returns, the payments), only dated in the past, so the stock,__
+// __the ledger and every document agree exactly, as they would after ten weeks of real use. The random numbers come from a fixed seed: a second run gives the same shop.__
+// __DEMO DATA ONLY: the tax rates and the drug schedules are placeholders named DEMO-*, flagged NOT verified, and claim nothing about any law.__
+
+இறக்கு "../vaNikam/vaNikam_vazi.qmz";
+இறக்கு "../atiqqaLam/atiqqaLam_kaLam.qmz";
+
+kaLam_iNY();
+தளம்_வினா "SELECT count(*) AS n FROM \"paNtam\"", [], uLLaqu;
+(uLLaqu[0].n > 0) எனில் { அச்சு "இந்தத் தரவுத்தளத்தில் ஏற்கனவே தரவு உள்ளது  (this database already holds data: load the demo into an empty one)"; வெளியேறு(1); }
+
+// __--- a fixed-seed random number generator (the same shop every time) --------------------------------------------------------__
+தளம்_வினா "SELECT count(*) AS n FROM (SELECT setseed(0.2026)) t", [], viqY_;
+செயல் cIraRRaqu(ellY) {
+    தளம்_வினா "SELECT floor(random() * $1::text::int)::bigint AS n", [ellY], va_;
+    திரும்பு va_[0].n;
+}
+
+iZRYya = இன்று();
+qotakkam = நாள்_கூட்டு(iZRYya, -75);
+செயல் payaZarnALeN(nAL, payaZar_kuRi) { திரும்பு { kuqqakY_kuRi: 1, niRuvaZam_kuRi: 1, payaZar_kuRi: payaZar_kuRi, urimYkaL: ["*"], iZRYya_nAL: nAL }; }
+
+// __--- 1. the people who sign in. Passwords are hashed here, at run time; they are demo passwords, printed in payiRci/README.md ----------------------__
+செயல் payaZar_cEr(uLnuzYvu, peyar, katavuccol, pAqqiram) {
+    தளம்_வினா "INSERT INTO \"payaZpAttup_payaZar\" (\"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"uLnuzYvu\", \"kAtci_peyar\", \"katavuccol_curukkam\") VALUES (1, 1, $1, $2, $3) RETURNING \"payaZar_kuRi\"", [uLnuzYvu, peyar, கடவுச்சொல்_மறை(katavuccol)], va_;
+    தளம்_செய் "INSERT INTO \"payaZar_pAqqiram\" (\"payaZar_kuRi\", \"pAqqiram_kuRi\") SELECT $1, \"pAqqiram_kuRi\" FROM \"pAqqiram\" WHERE \"kuqqakY_kuRi\" = 1 AND \"peyar\" = $2", [va_[0].payaZar_kuRi, pAqqiram];
+    திரும்பு va_[0].payaZar_kuRi;
+}
+nirvAki_kuRi = payaZar_cEr("admin", "Meena Raman (owner)", "admin123", "nirvAki");
+payaZar_cEr("pharmacist", "Karthik Subbu (pharmacist)", "pharma123", "marunqALar");
+payaZar_cEr("accountant", "Lakshmi Iyer (accountant)", "books123", "kaNakkALar");
+payaZar_cEr("storekeeper", "Ravi Kumar (storekeeper)", "store123", "carakkALar");
+தளம்_செய் "UPDATE \"niRuvaZam\" SET \"peyar\" = 'Annai Medicals (demo)' WHERE \"niRuvaZam_kuRi\" = 1", [];
+
+// __--- 2. placeholder tax rates and drug schedules: DEMO-*, not verified, and no claim about any law -----------------------------------------------------__
+செயல் vIqam_cEr(kuRi, vIqam) {
+    தளம்_செய் "INSERT INTO \"varivIqam\" (\"kuqqakY_kuRi\", \"eceseZ\", \"vIqam_urY\", \"natYmuRY_muqal\", \"caripArkkappattaqu\", \"mUlam\") VALUES (1, $1, $2, '2026-01-01', FALSE, 'DEMO DATA: a placeholder rate, not a statement of law')", [kuRi, vIqam];
+}
+vIqam_cEr("DEMO-5", "5");
+vIqam_cEr("DEMO-12", "12");
+vIqam_cEr("DEMO-18", "18");
+தளம்_செய் "INSERT INTO \"marunqu_attavaNY\" (\"kuRiccol\", \"kuqqakY_kuRi\", \"qEvYppatum_marunquccIttu\", \"paqivEtu_qEvY\", \"caripArkkappattaqu\", \"mUlam\", \"natYmuRY_muqal\") VALUES ('DEMO-RX', 1, TRUE, FALSE, FALSE, 'DEMO DATA: a placeholder schedule, not verified', '2026-01-01'), ('DEMO-RX-REG', 1, TRUE, TRUE, FALSE, 'DEMO DATA: a placeholder schedule, not verified', '2026-01-01')", [];
+
+// __--- 3. vendors and customers -------------------------------------------------------------------------------------------------------------__
+muqal_payaZar = payaZarnALeN(qotakkam, nirvAki_kuRi);
+செயல் pawkALi_cEr(kOral) {
+    vi_ = puqu_ezuqu(muqal_payaZar, kOral, "partner_create");
+    (vi_.nilYk_kuRi != 201) எனில் { அச்சு "partner: " & ஜேசான்_ஆக்கு(vi_.vitY_utal); வெளியேறு(1); }
+    திரும்பு vi_.vitY_utal.pawkALi_kuRi;
+}
+urimam_varY = நாள்_கூட்டு(iZRYya, 730);
+viRpaZYyALarkaL = [
+    pawkALi_cEr({ peyar: "Coastal Pharma Distributors", iZam: "vendor", mAnilam_kuRiccol: "33", jiestiYeZ: "DEMO-GSTIN-0001", qolYpEci: "0441-0000001", mukavari: "12 Harbour Road, Chennai", marunqu_urima_eN: "DEMO-LIC-C1", marunqu_urima_varY: urimam_varY }),
+    pawkALi_cEr({ peyar: "Metro Medico Wholesale", iZam: "vendor", mAnilam_kuRiccol: "33", jiestiYeZ: "DEMO-GSTIN-0002", qolYpEci: "0422-0000002", mukavari: "88 Market Street, Coimbatore", marunqu_urima_eN: "DEMO-LIC-M2", marunqu_urima_varY: urimam_varY }),
+    pawkALi_cEr({ peyar: "Southern Surgicals", iZam: "vendor", mAnilam_kuRiccol: "33", jiestiYeZ: "DEMO-GSTIN-0003", qolYpEci: "0452-0000003", mukavari: "5 Temple Lane, Madurai", marunqu_urima_eN: "DEMO-LIC-S3", marunqu_urima_varY: urimam_varY }),
+    pawkALi_cEr({ peyar: "Bengaluru Health Supplies", iZam: "vendor", mAnilam_kuRiccol: "29", jiestiYeZ: "DEMO-GSTIN-0004", qolYpEci: "080-00000004", mukavari: "41 Residency Road, Bengaluru", marunqu_urima_eN: "DEMO-LIC-B4", marunqu_urima_varY: urimam_varY })
+];
+vAtikkYyALarkaL = [];
+ஒவ்வொரு peyar_ இல் ["Arun Prakash", "Bhuvana Devi", "Chandran S", "Deepa Nair", "Elango R", "Fathima Begum", "Gopal Krishnan", "Hema Latha"] {
+    vAtikkYyALarkaL = இணை(vAtikkYyALarkaL, pawkALi_cEr({ peyar: peyar_, iZam: "customer", mAnilam_kuRiccol: "33", qolYpEci: "90000" & (10000 + cIraRRaqu(80000)) }));
+}
+
+// __--- 4. the products: name, sku, placeholder tax group, price per unit (paise), size of a lot, reorder level, drug details, schedule ----------------------------__
+செயல் paNtam_Akku(peyar, kuRi, vari_kuzu, vilY, aLavu, maRu, kalavY, vIriyam, vativam, attavaNY) {
+    திரும்பு { peyar: peyar, kuRi: kuRi, vari_kuzu: vari_kuzu, vilY: vilY, aLavu: aLavu, maRu: maRu, kalavY: kalavY, vIriyam: vIriyam, vativam: vativam, attavaNY: attavaNY };
+}
+paNtawkaL_qaravu = [
+    paNtam_Akku("Paracetamol 500 mg tablet", "ANA-001", "DEMO-12", 200, 600, 400, "paracetamol", "500 mg", "tablet", ""),
+    paNtam_Akku("Paracetamol 650 mg tablet", "ANA-002", "DEMO-12", 240, 400, 250, "paracetamol", "650 mg", "tablet", ""),
+    paNtam_Akku("Ibuprofen 400 mg tablet", "ANA-003", "DEMO-12", 280, 400, 250, "ibuprofen", "400 mg", "tablet", ""),
+    paNtam_Akku("Diclofenac 50 mg tablet", "ANA-004", "DEMO-12", 300, 300, 200, "diclofenac", "50 mg", "tablet", ""),
+    paNtam_Akku("Aspirin 75 mg tablet", "ANA-005", "DEMO-12", 150, 300, 200, "aspirin", "75 mg", "tablet", ""),
+    paNtam_Akku("Amoxicillin 500 mg capsule", "ABX-001", "DEMO-12", 900, 300, 150, "amoxicillin", "500 mg", "capsule", "DEMO-RX"),
+    paNtam_Akku("Azithromycin 500 mg tablet", "ABX-002", "DEMO-12", 2400, 150, 80, "azithromycin", "500 mg", "tablet", "DEMO-RX"),
+    paNtam_Akku("Ciprofloxacin 500 mg tablet", "ABX-003", "DEMO-12", 1100, 200, 100, "ciprofloxacin", "500 mg", "tablet", "DEMO-RX"),
+    paNtam_Akku("Cefixime 200 mg tablet", "ABX-004", "DEMO-12", 1800, 150, 80, "cefixime", "200 mg", "tablet", "DEMO-RX"),
+    paNtam_Akku("Doxycycline 100 mg capsule", "ABX-005", "DEMO-12", 700, 200, 100, "doxycycline", "100 mg", "capsule", "DEMO-RX"),
+    paNtam_Akku("Metformin 500 mg tablet", "DIA-001", "DEMO-12", 180, 600, 300, "metformin", "500 mg", "tablet", "DEMO-RX"),
+    paNtam_Akku("Glimepiride 2 mg tablet", "DIA-002", "DEMO-12", 420, 300, 150, "glimepiride", "2 mg", "tablet", "DEMO-RX"),
+    paNtam_Akku("Amlodipine 5 mg tablet", "CAR-001", "DEMO-12", 250, 500, 250, "amlodipine", "5 mg", "tablet", "DEMO-RX"),
+    paNtam_Akku("Atenolol 50 mg tablet", "CAR-002", "DEMO-12", 220, 400, 200, "atenolol", "50 mg", "tablet", "DEMO-RX"),
+    paNtam_Akku("Losartan 50 mg tablet", "CAR-003", "DEMO-12", 380, 400, 200, "losartan", "50 mg", "tablet", "DEMO-RX"),
+    paNtam_Akku("Atorvastatin 10 mg tablet", "CAR-004", "DEMO-12", 520, 400, 200, "atorvastatin", "10 mg", "tablet", "DEMO-RX"),
+    paNtam_Akku("Pantoprazole 40 mg tablet", "GAS-001", "DEMO-12", 450, 400, 200, "pantoprazole", "40 mg", "tablet", ""),
+    paNtam_Akku("Omeprazole 20 mg capsule", "GAS-002", "DEMO-12", 300, 400, 200, "omeprazole", "20 mg", "capsule", ""),
+    paNtam_Akku("Oral rehydration salts sachet", "GAS-003", "DEMO-5", 1800, 120, 60, "", "", "", ""),
+    paNtam_Akku("Cetirizine 10 mg tablet", "ALG-001", "DEMO-12", 120, 600, 300, "cetirizine", "10 mg", "tablet", ""),
+    paNtam_Akku("Levocetirizine 5 mg tablet", "ALG-002", "DEMO-12", 200, 400, 200, "levocetirizine", "5 mg", "tablet", ""),
+    paNtam_Akku("Montelukast 10 mg tablet", "ALG-003", "DEMO-12", 1100, 200, 100, "montelukast", "10 mg", "tablet", "DEMO-RX"),
+    paNtam_Akku("Vitamin C 500 mg tablet", "VIT-001", "DEMO-12", 150, 600, 300, "ascorbic acid", "500 mg", "tablet", ""),
+    paNtam_Akku("B-complex capsule", "VIT-002", "DEMO-12", 180, 500, 250, "vitamin B complex", "standard", "capsule", ""),
+    paNtam_Akku("Calcium with vitamin D3 tablet", "VIT-003", "DEMO-12", 400, 400, 200, "calcium carbonate, cholecalciferol", "500 mg / 250 IU", "tablet", ""),
+    paNtam_Akku("Iron with folic acid tablet", "VIT-004", "DEMO-12", 250, 400, 200, "ferrous fumarate, folic acid", "standard", "tablet", ""),
+    paNtam_Akku("Multivitamin tablet", "VIT-005", "DEMO-18", 600, 300, 150, "", "", "", ""),
+    paNtam_Akku("Cough syrup 100 ml bottle", "CCD-001", "DEMO-12", 9500, 80, 40, "", "", "", ""),
+    paNtam_Akku("Throat lozenges strip", "CCD-002", "DEMO-12", 2500, 150, 80, "", "", "", ""),
+    paNtam_Akku("Saline nasal drops 10 ml", "CCD-003", "DEMO-12", 7500, 80, 40, "", "", "", ""),
+    paNtam_Akku("Antiseptic cream 15 g tube", "TOP-001", "DEMO-12", 6500, 100, 50, "", "", "", ""),
+    paNtam_Akku("Povidone iodine solution 100 ml", "TOP-002", "DEMO-12", 8500, 80, 40, "", "", "", ""),
+    paNtam_Akku("Diclofenac pain gel 30 g", "TOP-003", "DEMO-12", 11000, 80, 40, "diclofenac", "1% gel", "gel", ""),
+    paNtam_Akku("Clotrimazole cream 15 g", "TOP-004", "DEMO-12", 7000, 80, 40, "clotrimazole", "1% cream", "cream", ""),
+    paNtam_Akku("Crepe bandage 10 cm", "SUR-001", "DEMO-12", 9000, 80, 40, "", "", "", ""),
+    paNtam_Akku("Absorbent cotton wool 100 g", "SUR-002", "DEMO-12", 6000, 80, 40, "", "", "", ""),
+    paNtam_Akku("Adhesive plaster roll", "SUR-003", "DEMO-12", 4500, 100, 50, "", "", "", ""),
+    paNtam_Akku("Digital thermometer", "DEV-001", "DEMO-18", 18000, 40, 20, "", "", "", ""),
+    paNtam_Akku("Disposable face masks (box of 50)", "DEV-002", "DEMO-18", 14000, 50, 25, "", "", "", ""),
+    paNtam_Akku("Hand sanitiser 100 ml", "DEV-003", "DEMO-18", 6500, 100, 50, "", "", "", ""),
+    paNtam_Akku("Glucose test strips (box of 25)", "DEV-004", "DEMO-12", 85000, 30, 15, "", "", "", ""),
+    paNtam_Akku("Blood pressure monitor", "DEV-005", "DEMO-18", 195000, 10, 5, "", "", "", ""),
+    paNtam_Akku("Baby powder 200 g", "BAB-001", "DEMO-18", 18000, 40, 20, "", "", "", ""),
+    paNtam_Akku("Infant diapers (pack of 24)", "BAB-002", "DEMO-18", 42000, 30, 15, "", "", "", ""),
+    paNtam_Akku("Glucose powder 200 g", "BAB-003", "DEMO-18", 9500, 60, 30, "", "", "", ""),
+    paNtam_Akku("Demo sedative 0.25 mg tablet", "REG-001", "DEMO-12", 900, 100, 50, "demo sedative", "0.25 mg", "tablet", "DEMO-RX-REG"),
+    paNtam_Akku("Demo sleep aid 10 mg tablet", "REG-002", "DEMO-12", 1300, 100, 50, "demo sleep aid", "10 mg", "tablet", "DEMO-RX-REG"),
+    paNtam_Akku("Paracetamol syrup 60 ml", "ANA-006", "DEMO-12", 4500, 80, 40, "paracetamol", "125 mg / 5 ml", "syrup", ""),
+    paNtam_Akku("Azithromycin syrup 15 ml", "ABX-006", "DEMO-12", 11000, 50, 25, "azithromycin", "200 mg / 5 ml", "syrup", "DEMO-RX"),
+    paNtam_Akku("Eye drops lubricant 10 ml", "EYE-001", "DEMO-12", 9000, 60, 30, "", "", "", "")
+];
+paNtak_kuRikaL = [];
+ஒவ்வொரு pa இல் paNtawkaL_qaravu {
+    kO_ = { eskEyu: pa.kuRi, peyar: pa.peyar, eceseZ: pa.vari_kuzu, maRuANY_nilY: pa.maRu };
+    (pa.kalavY != "") எனில் {
+        marunqu_ = { kalavY: pa.kalavY, vIriyam: pa.vIriyam, marunqaLavu_pativam: pa.vativam };
+        (pa.attavaNY != "") எனில் { marunqu_ = { kalavY: pa.kalavY, vIriyam: pa.vIriyam, marunqaLavu_pativam: pa.vativam, attavaNY_kuRiccol: pa.attavaNY }; }
+        kO_ = { eskEyu: pa.kuRi, peyar: pa.peyar, eceseZ: pa.vari_kuzu, maRuANY_nilY: pa.maRu, marunqu: marunqu_ };
+    }
+    vi_ = puqu_ezuqu(muqal_payaZar, kO_, "product_create");
+    (vi_.nilYk_kuRi != 201) எனில் { அச்சு "product " & pa.kuRi & ": " & ஜேசான்_ஆக்கு(vi_.vitY_utal); வெளியேறு(1); }
+    paNtak_kuRikaL = இணை(paNtak_kuRikaL, vi_.vitY_utal.paNtam_kuRi);
+}
+அச்சு "பண்டங்கள்: " & நீளம்(paNtak_kuRikaL) & ", விற்பனையாளர்கள்: " & நீளம்(viRpaZYyALarkaL) & ", வாடிக்கையாளர்கள்: " & நீளம்(vAtikkYyALarkaL);
+
+// __--- 5. the owner puts capital in, then the first stock is bought (day 0) -----------------------------------------------------------------------------__
+mUlaqaZam = puqu_ezuqu(muqal_payaZar, { date: qotakkam, vivaram: "Opening capital", varikaL: [{ kaNakku_kuRiccol: "1000", paRRu: 60000000 }, { kaNakku_kuRiccol: "1100", paRRu: 40000000 }, { kaNakku_kuRiccol: "3000", varavu: 100000000 }] }, "journal_create");
+(mUlaqaZam.nilYk_kuRi != 201) எனில் { அச்சு "capital: " & ஜேசான்_ஆக்கு(mUlaqaZam.vitY_utal); வெளியேறு(1); }
+
+niluvYp_pattiyal = [];   // __bills not yet paid: {bill_id, total, date, share}__
+eNNikkY_pattiyal = [0, 0, 0, 0, 0, 0];   // __bills, invoices, returns, vendor returns, payments, write-offs__
+
+செயல் vAwku_paqi(viRpaZYyALar_kuRi, varikaL, nAL, payaZar_kuRi) {
+    தளம்_வினா "SELECT count(*) AS n FROM \"viRpaZYyALar_pattiyal\"", [], eN_;
+    payaZar_ = payaZarnALeN(nAL, payaZar_kuRi);
+    ko_ = koLmuqal_uruvAkku(payaZar_, { viRpaZYyALar_kuRi: viRpaZYyALar_kuRi, viRpaZYyALar_kuRippu: "DEMO-INV-" & (1001 + eN_[0].n), pattiyalitta_nAL: nAL, varikaL: varikaL });
+    (ko_.nilYk_kuRi != 200) எனில் { அச்சு "bill: " & ஜேசான்_ஆக்கு(ko_.vitY_utal); வெளியேறு(1); }
+    திரும்பு { pattiyal_kuRi: ko_.vitY_utal.pattiyal_kuRi, moqqam: ko_.vitY_utal.moqqam, nAL_kuRi: nAL, muqal_qokuqi: ko_.vitY_utal.varikaL[0].qokuqi_kuRi, muqal_aLavu: ko_.vitY_utal.varikaL[0].aLavu };
+}
+செயல் vari_Akku(kuRi_eN, pa, lAt, kAlAvaqi, aLavu) {
+    திரும்பு { paNtam_kuRi: paNtak_kuRikaL[kuRi_eN], lAt_eN: lAt, kAlAvaqi_nAL: kAlAvaqi, aLavu: aLavu, vIqam: வட்டமிடு(pa.vilY * 72 / 100, 0), emArpi: pa.vilY };
+}
+// __the first stocking: each vendor supplies the products whose number leaves its remainder; some extra lots are already expired or about to expire, on purpose.__
+ஒவ்வொரு vi இல் [0, 1, 2, 3] {
+    varikaL_ = [];
+    eN_ = 0;
+    ஒவ்வொரு pa இல் paNtawkaL_qaravu {
+        (eN_ - தரை(eN_ / 4) * 4 == vi) எனில் {
+            varikaL_ = இணை(varikaL_, vari_Akku(eN_, pa, "A-" & pa.kuRi, நாள்_கூட்டு(qotakkam, 540 + cIraRRaqu(300)), pa.aLavu));
+            (eN_ == 2 அல்லது eN_ == 9 அல்லது eN_ == 24 அல்லது eN_ == 36) எனில் { varikaL_ = இணை(varikaL_, vari_Akku(eN_, pa, "OLD-" & pa.kuRi, நாள்_கூட்டு(qotakkam, 40), 60)); }
+            (eN_ == 5 அல்லது eN_ == 12 அல்லது eN_ == 17 அல்லது eN_ == 28 அல்லது eN_ == 33) எனில் { varikaL_ = இணை(varikaL_, vari_Akku(eN_, pa, "NEAR-" & pa.kuRi, நாள்_கூட்டு(iZRYya, 12 + eN_), 80)); }
+        }
+        eN_ = eN_ + 1;
+    }
+    niluvYp_pattiyal = இணை(niluvYp_pattiyal, vAwku_paqi(viRpaZYyALarkaL[vi], varikaL_, qotakkam, nirvAki_kuRi));
+    eNNikkY_pattiyal[0] = eNNikkY_pattiyal[0] + 1;
+}
+அச்சு "முதல் சரக்கு வாங்கப்பட்டது  (the first stock is bought): " & eNNikkY_pattiyal[0] & " bills";
+
+// __--- 6. ten weeks of trade: sales every day, a restock every week, payments, returns --------------------------------------------------------------------__
+aLavukaL_ = [10, 10, 20, 6, 15, 30, 10, 5];
+qaLLupatikaL_ = [5, 10];
+nOyALikaL_ = ["Arun Prakash", "Bhuvana Devi", "Chandran S", "Deepa Nair", "Walk-in patient"];
+muRYkaL_ = ["bank", "cash", "upi"];
+maruqquvarkaL = ["Dr S. Anand", "Dr R. Kavitha", "Dr M. Selvam", "Dr P. Rekha", "Dr T. Murali"];
+செயல் muRY_qEr(eN_) { (eN_ < 55) எனில் { திரும்பு "cash"; } (eN_ < 90) எனில் { திரும்பு "upi"; } திரும்பு "card"; }
+செயல் viRpaZY_oZRu(nAL, varicY_) {
+    payaZar_ = payaZarnALeN(nAL, nirvAki_kuRi);
+    varikaL_ = [];
+    etuqqavY = [];
+    cIttup_poruLkaL = [];
+    vari_eNNikkY = 1 + cIraRRaqu(4);
+    ஒவ்வொரு cuRRu_ இல் [1, 2, 3, 4] {
+        (நீளம்(varikaL_) < vari_eNNikkY) எனில் {
+            eN_ = cIraRRaqu(நீளம்(paNtawkaL_qaravu));
+            (cIraRRaqu(100) < 55) எனில் { eN_ = cIraRRaqu(25); }
+            puqiqu_ = மெய்;
+            ஒவ்வொரு oZRu இல் etuqqavY { (oZRu == eN_) எனில் { puqiqu_ = பொய்; } }
+            (puqiqu_) எனில் {
+                etuqqavY = இணை(etuqqavY, eN_);
+                pa = paNtawkaL_qaravu[eN_];
+                aLavu_ = 1 + cIraRRaqu(2);
+                (pa.vilY < 3000) எனில் { aLavu_ = aLavukaL_[cIraRRaqu(8)]; }
+                vari_ = { paNtam_kuRi: paNtak_kuRikaL[eN_], aLavu: aLavu_ };
+                (cIraRRaqu(100) < 12) எனில் { vari_ = { paNtam_kuRi: paNtak_kuRikaL[eN_], aLavu: aLavu_, qaLLupati_caqavIqam: qaLLupatikaL_[cIraRRaqu(2)] }; }
+                varikaL_ = இணை(varikaL_, vari_);
+                (pa.attavaNY != "") எனில் { cIttup_poruLkaL = இணை(cIttup_poruLkaL, paNtak_kuRikaL[eN_]); }
+            }
+        }
+    }
+    kOral = { varikaL: varikaL_, celuqqal: muRY_qEr(cIraRRaqu(100)) };
+    (cIraRRaqu(100) < 30) எனில் { kOral = { varikaL: varikaL_, celuqqal: muRY_qEr(cIraRRaqu(100)), vAtikkYyALar_kuRi: vAtikkYyALarkaL[cIraRRaqu(நீளம்(vAtikkYyALarkaL))] }; }
+    (நீளம்(cIttup_poruLkaL) > 0) எனில் {
+        cIttu_ = { maruqquvar_peyar: maruqquvarkaL[cIraRRaqu(5)], maruqquvar_paqiveN: "DEMO-REG-" & (100 + cIraRRaqu(800)), nOyALi_peyar: nOyALikaL_[cIraRRaqu(5)], vazawkiya_nAL: nAL, paNtam_kuRikaL: cIttup_poruLkaL };
+        kOral["marunquccIttu"] = cIttu_;
+    }
+    vi_ = viRpaZY_uruvAkku(payaZar_, kOral);
+    (vi_.nilYk_kuRi == 200) எனில் { திரும்பு vi_.vitY_utal; }
+    திரும்பு இன்மை;
+}
+viRpaZY_eN = 0;
+ஒவ்வொரு nALeN இல் [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75] {
+    nAL_ = நாள்_கூட்டு(qotakkam, nALeN);
+    // __a weekly restock: ten products, from a vendor taken in turn__
+    (nALeN - தரை(nALeN / 7) * 7 == 3) எனில் {
+        varikaL_ = [];
+        ஒவ்வொரு cuRRu_ இல் [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] {
+            eN_ = cIraRRaqu(நீளம்(paNtawkaL_qaravu));
+            pa = paNtawkaL_qaravu[eN_];
+            puqiqu_ = மெய்;
+            ஒவ்வொரு oru_vari இல் varikaL_ { (oru_vari.paNtam_kuRi == paNtak_kuRikaL[eN_]) எனில் { puqiqu_ = பொய்; } }
+            (puqiqu_) எனில் { varikaL_ = இணை(varikaL_, vari_Akku(eN_, pa, "R" & தரை(nALeN / 7) & "-" & pa.kuRi, நாள்_கூட்டு(nAL_, 600 + cIraRRaqu(200)), 1 + தரை(pa.aLavu / 2))); }
+        }
+        niluvYp_pattiyal = இணை(niluvYp_pattiyal, vAwku_paqi(viRpaZYyALarkaL[தரை(nALeN / 7) - 4 * தரை(தரை(nALeN / 7) / 4)], varikaL_, nAL_, nirvAki_kuRi));
+        eNNikkY_pattiyal[0] = eNNikkY_pattiyal[0] + 1;
+    }
+    // __the day's sales: more on some days than others__
+    eNNikkY_ = 5 + cIraRRaqu(9);
+    ஒவ்வொரு cuRRu_ இல் [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14] {
+        (eNNikkY_ > 0) எனில் {
+            eNNikkY_ = eNNikkY_ - 1;
+            vi_ = viRpaZY_oZRu(nAL_, viRpaZY_eN);
+            (vi_ != இன்மை) எனில் {
+                viRpaZY_eN = viRpaZY_eN + 1; eNNikkY_pattiyal[1] = eNNikkY_pattiyal[1] + 1;
+                // __every thirty-seventh sale has one unit brought back__
+                (viRpaZY_eN - தரை(viRpaZY_eN / 37) * 37 == 0) எனில் {
+                    qi_ = viRpaZYq_qiruppam_uruvAkku(payaZarnALeN(nAL_, nirvAki_kuRi), { vilYppattiyal_kuRi: vi_.vilYppattiyal_kuRi, kAraNam: "customer changed their mind", varikaL: [{ qokuqi_kuRi: vi_.etuppukaL[0].qokuqi_kuRi, aLavu: 1 }] });
+                    (qi_.nilYk_kuRi == 200) எனில் { eNNikkY_pattiyal[2] = eNNikkY_pattiyal[2] + 1; }
+                }
+            }
+        }
+    }
+    // __vendors are paid 25 days after the bill: three in four in full, the fourth by half; every fifth bill is left unpaid, so the books show what is owed__
+    puqiya_pattiyal = [];
+    ஒவ்வொரு oru_pil இல் niluvYp_pattiyal {
+        (நாள்_வேறுபாடு(oru_pil.nAL_kuRi, nAL_) >= 25) எனில் {
+            eN_ = oru_pil.pattiyal_kuRi - தரை(oru_pil.pattiyal_kuRi / 5) * 5;
+            (eN_ == 0) எனில் { puqiya_pattiyal = இணை(puqiya_pattiyal, oru_pil); }
+            இன்றேல் {
+                qokY_ = oru_pil.moqqam;
+                (oru_pil.pattiyal_kuRi - தரை(oru_pil.pattiyal_kuRi / 4) * 4 == 0) எனில் { qokY_ = தரை(oru_pil.moqqam / 2); }
+                paNam_ = puqu_ezuqu(payaZarnALeN(nAL_, nirvAki_kuRi), { pattiyal_kuRi: oru_pil.pattiyal_kuRi, qokY: qokY_, vazimuRY: muRYkaL_[oru_pil.pattiyal_kuRi - தரை(oru_pil.pattiyal_kuRi / 3) * 3], kuRippIttu: "DEMO-PAY-" & oru_pil.pattiyal_kuRi }, "vendor_payment");
+                (paNam_.nilYk_kuRi == 201) எனில் { eNNikkY_pattiyal[4] = eNNikkY_pattiyal[4] + 1; }
+            }
+        }
+        இன்றேல் { puqiya_pattiyal = இணை(puqiya_pattiyal, oru_pil); }
+    }
+    niluvYp_pattiyal = puqiya_pattiyal;
+    // __two goods-back-to-the-vendor, on day 40__
+    (nALeN == 40) எனில் {
+        ஒவ்வொரு oru_pil இல் niluvYp_pattiyal {
+            (oru_pil.pattiyal_kuRi <= 3) எனில் {
+                qi_ = koLmuqal_qiruppam_uruvAkku(payaZarnALeN(nAL_, nirvAki_kuRi), { pattiyal_kuRi: oru_pil.pattiyal_kuRi, kAraNam: "damaged in transit", varikaL: [{ qokuqi_kuRi: oru_pil.muqal_qokuqi, aLavu: 5 }] });
+                (qi_.nilYk_kuRi == 200) எனில் { eNNikkY_pattiyal[3] = eNNikkY_pattiyal[3] + 1; }
+            }
+        }
+    }
+}
+
+// __--- 7. the shop writes off one expired batch; any other stays on the shelf for the owner to deal with (Stock, Expiry) --------------------------------------------__
+தளம்_வினா "SELECT b.\"qokuqi_kuRi\", SUM(\"qEtal\".\"kYyiruppu\")::bigint AS \"kYyiruppu\" FROM \"qokuqi\" b JOIN \"carakkiruppu_nilY\" \"qEtal\" ON \"qEtal\".\"qokuqi_kuRi\" = b.\"qokuqi_kuRi\" WHERE b.\"kAlAvaqi_nAL\" < $1::text::date GROUP BY b.\"qokuqi_kuRi\" HAVING SUM(\"qEtal\".\"kYyiruppu\") > 0 ORDER BY b.\"qokuqi_kuRi\" LIMIT 2", [iZRYya], mutinqavY;
+nIkkiyavY = 0;
+ஒவ்வொரு oru_qokuqi இல் mutinqavY {
+    (nIkkiyavY == 0) எனில் {
+        nIkkiyavY = 1;
+        nI_ = puqu_ezuqu(payaZarnALeN(iZRYya, nirvAki_kuRi), { qokuqi_kuRi: oru_qokuqi.qokuqi_kuRi, aLavu: oru_qokuqi.kYyiruppu, kAraNam: "expired, written off" }, "carakku_nIkkam");
+        (nI_.nilYk_kuRi == 201) எனில் { eNNikkY_pattiyal[5] = eNNikkY_pattiyal[5] + 1; }
+    }
+}
+
+// __--- 7b. a late delivery of short-dated lots, so Stock > Expiry and the dashboard have something to show on the first day ------------------------------------__
+mUlaivarikaL = [];
+ஒவ்வொரு kuRi_eN_ இல் [3, 8, 14, 21] {
+    mUlaivarikaL = இணை(mUlaivarikaL, vari_Akku(kuRi_eN_, paNtawkaL_qaravu[kuRi_eN_], "SHORT-" & paNtawkaL_qaravu[kuRi_eN_].kuRi, நாள்_கூட்டு(iZRYya, 18 + kuRi_eN_ * 4), 40));
+}
+niluvYp_pattiyal = இணை(niluvYp_pattiyal, vAwku_paqi(viRpaZYyALarkaL[0], mUlaivarikaL, iZRYya, nirvAki_kuRi));
+eNNikkY_pattiyal[0] = eNNikkY_pattiyal[0] + 1;
+
+// __--- 8. the books are checked: the trial balance balances and the stock agrees with the ledger ---------------------------------------------------------------__
+kAcOlY_payaZar = payaZarnALeN(iZRYya, nirvAki_kuRi);
+iruppAyvu_vitY = a_iruppAyvu(kAcOlY_payaZar, {});
+maqippItu_vitY = a_carakku_maqippu(kAcOlY_payaZar, {});
+அச்சு "";
+அச்சு "── மாதிரி நிறுவனம் ஏற்றப்பட்டது  (the demo company is loaded) ──";
+அச்சு "கொள்முதல் பட்டியல்கள் (bills): " & eNNikkY_pattiyal[0] & ", விலைப்பட்டியல்கள் (invoices): " & eNNikkY_pattiyal[1] & ", திருப்பங்கள் (returns): " & eNNikkY_pattiyal[2] & ", விற்பனையாளர் திருப்பங்கள் (vendor returns): " & eNNikkY_pattiyal[3];
+அச்சு "செலுத்தல்கள் (payments): " & eNNikkY_pattiyal[4] & ", நீக்கங்கள் (write-offs): " & eNNikkY_pattiyal[5];
+அச்சு "சரக்கு மதிப்பு (stock value, paise): " & maqippItu_vitY.vitY_utal.moqqam_peRumaqi & ", பேரேட்டுடன் ஒத்துப்போகிறதா (agrees with the ledger): " & maqippItu_vitY.vitY_utal.oqquppOkiRaqu;
+அச்சு "இருப்பாய்வு சமநிலை (trial balance balances): " & iruppAyvu_vitY.vitY_utal.camanilY;
+(இல்லை iruppAyvu_vitY.vitY_utal.camanilY அல்லது இல்லை maqippItu_vitY.vitY_utal.oqquppOkiRaqu) எனில் { அச்சு "!! the demo books do not agree"; வெளியேறு(1); }
