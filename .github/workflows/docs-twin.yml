@@ -32,15 +32,17 @@ jobs:
       - name: Fetch the nUlakam libraries
         run: git clone --quiet --depth 1 --branch "${ETAMIL_LIBS_REF}" https://github.com/Maruff/eTamil_lang "${RUNNER_TEMP}/etamil-libs"
 
+      # The release is unpacked outside the workspace for the same reason.
       - name: Install eTamil ${{ env.ETAMIL_VERSION }}
         run: |
           base="https://github.com/Maruff/eTamil_lang/releases/download/${ETAMIL_VERSION}"
+          cd "${RUNNER_TEMP}"
           curl -fsSLO "${base}/etamil-linux-x64.tar.gz"
           curl -fsSLO "${base}/etamil-linux-x64.tar.gz.sha256"
           sha256sum -c etamil-linux-x64.tar.gz.sha256
           tar -xzf etamil-linux-x64.tar.gz
           echo "ETAMIL_PATH=${RUNNER_TEMP}/etamil-libs" >> "${GITHUB_ENV}"
-          echo "${PWD}/etamil-linux-x64" >> "${GITHUB_PATH}"
+          echo "${RUNNER_TEMP}/etamil-linux-x64" >> "${GITHUB_PATH}"
 
       - name: Test the check
         run: etamil --vm karuvi/qamiz_iNY_cOqaZY.qmz
