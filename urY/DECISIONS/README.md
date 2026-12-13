@@ -15,7 +15,7 @@ beside its decisions for the same reason.
 | [0004](0004-website-and-blog.md) | No CMS in eTamil | accepted |
 | [0005](0005-pos-offline-first.md) | The PoS is offline-first | accepted |
 | [0006](0006-multi-tenancy.md) | Multi-tenancy — data model now, SaaS product later | **superseded by 0011** |
-| [0007](0007-pilots.md) | Four pilots, staggered, MNC first | accepted |
+| [0007](0007-pilots.md) | Four pilots, staggered, MNC first | accepted; **order superseded by 0019** |
 | [0008](0008-repositories-and-licence.md) | Repositories, visibility and licence | accepted, **one item is time-limited** |
 | [0009](0009-where-this-document-lives.md) | Where the architecture document lives | accepted |
 | [0010](0010-authorship.md) | Authorship | accepted |
@@ -27,6 +27,8 @@ beside its decisions for the same reason.
 | [0016](0016-front-end.md) | The front end: Next.js, with the framework in eTamil-ciRal | accepted |
 | [0017](0017-where-code-lives.md) | Where code lives, and the language of the documentation | accepted; **the owner's review of the Tamil is pending** |
 | [0018](0018-consuming-ciral.md) | How nivaqi consumes eTamil-ciRal: a pinned git dependency | accepted; **not yet tried** |
+| [0019](0019-v1-pharmacy-scope.md) | v1.0 is a pharmacy MVP, Next.js front end, online only | accepted; **supersedes the order in 0007** |
+| [0020](0020-quantities-as-integers.md) | Quantities are integers in the unit category's reference unit | accepted; closes the open item in 0015 |
 
 ## The nine that still want attention
 

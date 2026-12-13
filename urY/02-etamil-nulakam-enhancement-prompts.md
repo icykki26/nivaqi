@@ -7,7 +7,7 @@ branch. Library changes land and are released **before** nivaqi consumes them;
 nivaqi pins the release.
 
 Written 2026-12-13, from `nivaqi/urY/CAPABILITIES.md` (checked against compiler
-1.4.2). Items marked ~ there were inferred, not tested: prompt H0 re-verifies them
+2.0.1). Items marked ~ there were inferred, not tested: prompt H0 re-verifies them
 before anything is built.
 
 ## How to use
