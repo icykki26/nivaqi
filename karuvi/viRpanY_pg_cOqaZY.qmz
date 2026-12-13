@@ -1,0 +1,146 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Isha Maruff and Esan Maruff
+// __karuvi/viRpanY_pg_cOqaZY.qmz — the retail sale end to end against a REAL PostgreSQL__
+// __Run:  NIVAQI_DB="host=127.0.0.1 port=54329 dbname=nivaqi user=nivaqi password=dev-only"__
+// __      ETAMIL_PATH=<eTamil_lang with nUlakam>  etamil --vm karuvi/viRpanY_pg_cOqaZY.qmz__
+// __Needs the migrations and the demo seed (accounts, settings, number series). Everything runs in ONE transaction that is__
+// __rolled back, so the database is left as it was found. The tax rate, the drug schedule and the stock are TEST DATA made here:__
+// __they claim nothing about any regulation. Dates: stock expires in 2030, the prescription is dated today.__
+
+இறக்கு "nUlakam/cOqaZY/cOqaZY.qmz";
+இறக்கு "../atiqqaLam/atiqqaLam_kaLam.qmz";
+இறக்கு "../vaNikam/vaNikam_viRpanY.qmz";
+
+செயல் எண்ணு(கேள்வி, அளவுருக்கள்) {
+    தளம்_வினா கேள்வி, அளவுருக்கள், வ_;
+    திரும்பு வ_[0].n;
+}
+
+ஓட்டம் = சோதனை_தொடக்கம்("PostgreSQL — the retail sale");
+kaLam_இணை();
+kaLam_பரிவர்த்தனை_தொடங்கு(1, 1);
+பயனர் = { tenant_id: 1, company_id: 1, user_id: 1 };
+இன்று_நாள் = இன்று();
+
+// __--- test data: two products, three batches, a tax rate, a schedule ------------------------------------------------__
+தளம்_வினா "SELECT category_id FROM unit_category WHERE tenant_id = 1 AND name = 'tablet'", [], வகை;
+தளம்_வினா "SELECT warehouse_id FROM warehouse WHERE tenant_id = 1 AND company_id = 1", [], கிடங்கு;
+தளம்_செய் "INSERT INTO tax_rate (tenant_id, hsn, rate_text, effective_from, verified, source) VALUES (1, 'TEST-HSN', '12', '2026-01-01', FALSE, 'test data only')", [];
+தளம்_செய் "INSERT INTO drug_schedule (code, tenant_id, requires_prescription, register_required, verified, source, effective_from) VALUES ('TEST-RX', 1, TRUE, TRUE, FALSE, 'test data only', '2026-01-01')", [];
+தளம்_வினா "INSERT INTO product (tenant_id, company_id, sku, name, category_id, hsn) VALUES (1, 1, 'SALE-A', 'Test tablet', $1, 'TEST-HSN') RETURNING product_id", [வகை[0].category_id], ப1;
+தளம்_வினா "INSERT INTO product (tenant_id, company_id, sku, name, category_id, hsn) VALUES (1, 1, 'SALE-RX', 'Test scheduled tablet', $1, 'TEST-HSN') RETURNING product_id", [வகை[0].category_id], ப2;
+தளம்_வினா "INSERT INTO product (tenant_id, company_id, sku, name, category_id, hsn) VALUES (1, 1, 'SALE-NOTAX', 'Test no rate', $1, 'NO-RATE-HSN') RETURNING product_id", [வகை[0].category_id], ப3;
+தளம்_செய் "INSERT INTO drug (product_id, composition, strength, dosage_form, schedule_code) VALUES ($1, 'test', '1', 'tablet', 'TEST-RX')", [ப2[0].product_id];
+பொருள்1 = ப1[0].product_id;
+பொருள்2 = ப2[0].product_id;
+பொருள்3 = ப3[0].product_id;
+
+செயல் தொகுதி_போடு(கிடங்கு_குறி, மருந்துக்_குறி, லாட், காலாவதி, அளவு) {
+    தளம்_வினா "INSERT INTO batch (tenant_id, company_id, product_id, lot_no, expiry_on, mrp, purchase_rate, received_on) VALUES (1, 1, $1, $2, $3::text::date, 5000, 3000, '2026-01-01') RETURNING batch_id", [மருந்துக்_குறி, லாட், காலாவதி], த_;
+    தளம்_செய் "INSERT INTO stock_move (tenant_id, company_id, warehouse_id, batch_id, product_id, kind, quantity, value, moved_on) VALUES (1, 1, $1, $2, $3, 'receipt', $4, $5, '2026-01-01')",
+              [கிடங்கு_குறி, த_[0].batch_id, மருந்துக்_குறி, அளவு, அளவு * 3000];
+    திரும்பு த_[0].batch_id;
+}
+தொகுதி_பி = தொகுதி_போடு(கிடங்கு[0].warehouse_id, பொருள்1, "LOT-B", "2030-01-31", 50);
+தொகுதி_ஏ = தொகுதி_போடு(கிடங்கு[0].warehouse_id, பொருள்1, "LOT-A", "2030-06-30", 100);
+தொகுதி_ஆர் = தொகுதி_போடு(கிடங்கு[0].warehouse_id, பொருள்2, "LOT-R", "2030-06-30", 20);
+
+// __--- 1. a sale of 60: FEFO takes the 50 that expire first, then 10 from the later lot ------------------------------__
+விடை1 = விற்_செய்(பயனர், { lines: [{ product_id: பொருள்1, quantity: 60 }], payment: "cash", idempotency_key: "K1" });
+ஓட்டம் = சமம்(ஓட்டம், விடை1.நிலைக்_குறி, 200, "a plain sale is accepted");
+உடல்1 = விடை1.விடை_உடல்;
+ஓட்டம் = சமம்(ஓட்டம், உடல்1.document_no, "SI/2026-27/000001", "it gets the first invoice number");
+ஓட்டம் = சமம்(ஓட்டம், நீளம்(உடல்1.picks), 2, "it was filled from two batches");
+ஓட்டம் = சமம்(ஓட்டம், உடல்1.picks[0].batch_id, தொகுதி_பி, "the earlier-expiring batch comes first");
+ஓட்டம் = சமம்(ஓட்டம், உடல்1.picks[0].quantity, 50, "all 50 of it");
+ஓட்டம் = சமம்(ஓட்டம், உடல்1.picks[0].payable + உடல்1.picks[1].payable, உடல்1.payable, "the picks carry their own payable in plain ASCII fields, and they add up");
+ஓட்டம் = சமம்(ஓட்டம், உடல்1.picks[1].quantity, 10, "then 10 from the next");
+ஓட்டம் = சமம்(ஓட்டம், உடல்1.payable, 300000, "60 units at an MRP of 50.00, no discount: 3000.00 payable");
+ஓட்டம் = சமம்(ஓட்டம், உடல்1.cost, 180000, "cost of goods at the weighted-average cost (30.00 a unit)");
+ஓட்டம் = உறுதிசெய்(ஓட்டம், உடல்1.tax > 0, "tax was carved out of the MRP");
+ஓட்டம் = சமம்(ஓட்டம், உடல்1.tax, உடல்1.tax_central + உடல்1.tax_state + உடல்1.tax_integrated, "and split exactly into its three parts");
+
+தளம்_வினா "SELECT invoice_id, journal_id, lines_total, base, tax_central, tax_state, tax_integrated, round_off, payable, status FROM sales_invoice WHERE doc_no = 'SI/2026-27/000001'", [], இன்;
+ஓட்டம் = சமம்(ஓட்டம், நீளம்(இன்), 1, "one invoice row");
+ஓட்டம் = சமம்(ஓட்டம், இன்[0].status, "confirmed", "it is confirmed");
+ஓட்டம் = சமம்(ஓட்டம், இன்[0].base + இன்[0].tax_central + இன்[0].tax_state + இன்[0].tax_integrated, இன்[0].lines_total, "stored base plus stored tax is the stored total");
+ஓட்டம் = சமம்(ஓட்டம், இன்[0].lines_total + இன்[0].round_off, இன்[0].payable, "and the round-off closes it to the payable");
+ஓட்டம் = சமம்(ஓட்டம், எண்ணு("SELECT count(*) AS n FROM sales_invoice_line WHERE invoice_id = $1", [இன்[0].invoice_id]), 2, "one line per batch taken");
+ஓட்டம் = சமம்(ஓட்டம், எண்ணு("SELECT count(*) AS n FROM sales_tender WHERE invoice_id = $1 AND method = 'cash' AND amount = 300000", [இன்[0].invoice_id]), 1, "one cash tender for the payable");
+தளம்_வினா "SELECT COALESCE(SUM(quantity),0)::bigint AS q, COALESCE(SUM(value),0)::bigint AS v FROM stock_move WHERE kind = 'sale' AND source_type = 'sales_invoice' AND source_id = $1", [இன்[0].invoice_id], நகர்வு;
+ஓட்டம் = சமம்(ஓட்டம், நகர்வு[0].q, -60, "stock moves out of the shop: 60 units");
+ஓட்டம் = சமம்(ஓட்டம், நகர்வு[0].v, -180000, "valued at their cost");
+தளம்_வினா "SELECT on_hand FROM stock_quant WHERE batch_id = $1", [தொகுதி_பி], மி1;
+ஓட்டம் = சமம்(ஓட்டம், மி1[0].on_hand, 0, "the first batch is empty");
+தளம்_வினா "SELECT on_hand FROM stock_quant WHERE batch_id = $1", [தொகுதி_ஏ], மி2;
+ஓட்டம் = சமம்(ஓட்டம், மி2[0].on_hand, 90, "the later batch has 90 left");
+தளம்_வினா "SELECT COALESCE(SUM(debit),0)::bigint AS d, COALESCE(SUM(credit),0)::bigint AS c FROM journal_line WHERE journal_id = $1", [இன்[0].journal_id], ஜே;
+ஓட்டம் = சமம்(ஓட்டம், ஜே[0].d, ஜே[0].c, "the journal balances in the table");
+ஓட்டம் = சமம்(ஓட்டம், ஜே[0].d, இன்[0].payable + 180000, "payable plus cost of goods on the debit side");
+ஓட்டம் = சமம்(ஓட்டம், எண்ணு("SELECT count(*) AS n FROM audit_log WHERE entity = 'sales_invoice' AND entity_id = $1", [இன்[0].invoice_id]), 1, "one audit row");
+
+// __--- 2. a retried request does not sell twice ------------------------------------------------------------------------__
+மீள் = விற்_செய்(பயனர், { lines: [{ product_id: பொருள்1, quantity: 60 }], payment: "cash", idempotency_key: "K1" });
+ஓட்டம் = சமம்(ஓட்டம், மீள்.நிலைக்_குறி, 200, "the same key answers again");
+ஓட்டம் = சமம்(ஓட்டம், மீள்.விடை_உடல்.document_no, "SI/2026-27/000001", "with the same invoice number");
+ஓட்டம் = உறுதிசெய்(ஓட்டம், மீள்.விடை_உடல்.replayed, "marked as a replay");
+ஓட்டம் = சமம்(ஓட்டம், எண்ணு("SELECT count(*) AS n FROM sales_invoice WHERE idempotency_key = 'K1'", []), 1, "still one invoice");
+தளம்_வினா "SELECT on_hand FROM stock_quant WHERE batch_id = $1", [தொகுதி_ஏ], மி3;
+ஓட்டம் = சமம்(ஓட்டம், மி3[0].on_hand, 90, "and the stock did not move again");
+
+// __--- 3. refusals write nothing -----------------------------------------------------------------------------------------__
+முன்_மொத்தம் = எண்ணு("SELECT count(*) AS n FROM sales_invoice", []);
+முன்_நகர்வு = எண்ணு("SELECT count(*) AS n FROM stock_move", []);
+முன்_பதிவு = எண்ணு("SELECT count(*) AS n FROM journal", []);
+குறை = விற்_செய்(பயனர், { lines: [{ product_id: பொருள்1, quantity: 500 }] });
+ஓட்டம் = சமம்(ஓட்டம், குறை.நிலைக்_குறி, 409, "more than the shop holds: refused");
+ஓட்டம் = உறுதிசெய்(ஓட்டம், நீளம்(குறை.விடை_உடல்.error) > 0, "the refusal carries its message in an ASCII field named error");
+வீதம்_இல்லை = விற்_செய்(பயனர், { lines: [{ product_id: பொருள்3, quantity: 1 }] });
+ஓட்டம் = சமம்(ஓட்டம், வீதம்_இல்லை.நிலைக்_குறி, 422, "a product with no tax rate is refused, not sold at zero tax");
+தெரியாத = விற்_செய்(பயனர், { lines: [{ product_id: 99999999, quantity: 1 }] });
+ஓட்டம் = சமம்(ஓட்டம், தெரியாத.நிலைக்_குறி, 404, "an unknown product");
+இரட்டை = விற்_செய்(பயனர், { lines: [{ product_id: பொருள்1, quantity: 1 }, { product_id: பொருள்1, quantity: 1 }] });
+ஓட்டம் = சமம்(ஓட்டம், இரட்டை.நிலைக்_குறி, 400, "the same product twice on one invoice is refused");
+பூஜ்யம் = விற்_செய்(பயனர், { lines: [{ product_id: பொருள்1, quantity: 0 }] });
+ஓட்டம் = சமம்(ஓட்டம், பூஜ்யம்.நிலைக்_குறி, 400, "a zero quantity is refused");
+பகுதி = விற்_செய்(பயனர், { lines: [{ product_id: பொருள்1, quantity: 1.5 }] });
+ஓட்டம் = சமம்(ஓட்டம், பகுதி.நிலைக்_குறி, 400, "a fractional quantity is refused (quantities are whole reference units)");
+முறை_தவறு = விற்_செய்(பயனர், { lines: [{ product_id: பொருள்1, quantity: 1 }], payment: "cheque" });
+ஓட்டம் = சமம்(ஓட்டம், முறை_தவறு.நிலைக்_குறி, 400, "an unknown payment method");
+தள்ளுபடி = விற்_செய்(பயனர், { lines: [{ product_id: பொருள்1, quantity: 1, discount_pct: 150 }] });
+ஓட்டம் = சமம்(ஓட்டம், தள்ளுபடி.நிலைக்_குறி, 422, "a discount over 100 percent is refused");
+ஓட்டம் = சமம்(ஓட்டம், எண்ணு("SELECT count(*) AS n FROM sales_invoice", []), முன்_மொத்தம், "no refusal wrote an invoice");
+ஓட்டம் = சமம்(ஓட்டம், எண்ணு("SELECT count(*) AS n FROM stock_move", []), முன்_நகர்வு, "or a stock move");
+ஓட்டம் = சமம்(ஓட்டம், எண்ணு("SELECT count(*) AS n FROM journal", []), முன்_பதிவு, "or a journal");
+
+// __--- 4. a scheduled drug: refused without a prescription, written to the register with one -----------------------------__
+இல்லாமல் = விற்_செய்(பயனர், { lines: [{ product_id: பொருள்2, quantity: 2 }] });
+ஓட்டம் = சமம்(ஓட்டம், இல்லாமல்.நிலைக்_குறி, 422, "a scheduled drug without a prescription is refused");
+பழைய_சீட்டு = { doctor_name: "Dr Test", doctor_reg_no: "TEST-REG", patient_name: "Test Patient", issued_on: "2020-01-01", product_ids: [பொருள்2] };
+பழையது = விற்_செய்(பயனர், { lines: [{ product_id: பொருள்2, quantity: 2 }], prescription: பழைய_சீட்டு });
+ஓட்டம் = சமம்(ஓட்டம், பழையது.நிலைக்_குறி, 422, "an out-of-date prescription is refused");
+வேறு_சீட்டு = { doctor_name: "Dr Test", doctor_reg_no: "TEST-REG", patient_name: "Test Patient", issued_on: இன்று_நாள், product_ids: [பொருள்1] };
+வேறு = விற்_செய்(பயனர், { lines: [{ product_id: பொருள்2, quantity: 2 }], prescription: வேறு_சீட்டு });
+ஓட்டம் = சமம்(ஓட்டம், வேறு.நிலைக்_குறி, 422, "a prescription that does not name the drug is refused");
+ஓட்டம் = சமம்(ஓட்டம், எண்ணு("SELECT count(*) AS n FROM prescription", []), 0, "none of those stored a prescription");
+நல்ல_சீட்டு = { doctor_name: "Dr Test", doctor_reg_no: "TEST-REG", patient_name: "Test Patient", issued_on: இன்று_நாள், product_ids: [பொருள்2] };
+மருந்து = விற்_செய்(பயனர், { lines: [{ product_id: பொருள்2, quantity: 2 }], prescription: நல்ல_சீட்டு, payment: "upi" });
+ஓட்டம் = சமம்(ஓட்டம், மருந்து.நிலைக்_குறி, 200, "with a valid prescription naming the drug it is accepted");
+ஓட்டம் = சமம்(ஓட்டம், மருந்து.விடை_உடல்.document_no, "SI/2026-27/000002", "the next number follows with no gap (refusals took none)");
+ஓட்டம் = சமம்(ஓட்டம், எண்ணு("SELECT count(*) AS n FROM prescription", []), 1, "the prescription is stored once");
+ஓட்டம் = சமம்(ஓட்டம், எண்ணு("SELECT count(*) AS n FROM prescription_item WHERE product_id = $1", [பொருள்2]), 1, "with the drug it covered");
+ஓட்டம் = சமம்(ஓட்டம், எண்ணு("SELECT count(*) AS n FROM schedule_register_entry WHERE product_id = $1 AND batch_id = $2 AND quantity = 2", [பொருள்2, தொகுதி_ஆர்]), 1, "and one register entry for the batch sold");
+ஓட்டம் = சமம்(ஓட்டம், எண்ணு("SELECT count(*) AS n FROM sales_tender WHERE method = 'upi'", []), 1, "paid by upi");
+தளம்_வினா "SELECT a.code FROM journal j JOIN journal_line l ON l.journal_id = j.journal_id JOIN account a ON a.account_id = l.account_id WHERE j.doc_no = 'SI/2026-27/000002' AND l.debit > 0 AND a.code IN ('1000','1100')", [], கணக்கு;
+ஓட்டம் = சமம்(ஓட்டம், கணக்கு[0].code, "1100", "the upi sale debits the bank account, not cash");
+
+// __--- 5. a missing account setting stops the sale instead of guessing -----------------------------------------------------__
+தளம்_செய் "DELETE FROM setting WHERE key = 'account.stock'", [];
+அமைவு_இல்லை = விற்_செய்(பயனர், { lines: [{ product_id: பொருள்1, quantity: 1 }] });
+ஓட்டம் = சமம்(ஓட்டம், அமைவு_இல்லை.நிலைக்_குறி, 500, "without the stock account setting the sale refuses");
+
+kaLam_திரும்பு();
+ஓட்டம் = சமம்(ஓட்டம், எண்ணு("SELECT count(*) AS n FROM sales_invoice WHERE doc_no LIKE 'SI/2026-27/%'", []), 0, "after ROLLBACK nothing of this test was kept");
+ஓட்டம் = சமம்(ஓட்டம், எண்ணு("SELECT count(*) AS n FROM setting WHERE key = 'account.stock'", []), 1, "and the setting is back");
+
+சோதனை_முடிவு(ஓட்டம்);

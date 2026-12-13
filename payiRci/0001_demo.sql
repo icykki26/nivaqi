@@ -21,3 +21,10 @@ INSERT INTO account (tenant_id, company_id, code, name, kind) VALUES
  (1,1,'4000','Sales','revenue'),(1,1,'4900','Round off','revenue'),
  (1,1,'5000','Cost of sales','expense'),(1,1,'5100','Expiry loss','expense');
 -- No password hash is seeded: create the first user with karuvi/ (a bcrypt hash is made at run time).
+-- Which accounts a retail sale posts to. The sale refuses to run if any key is missing: it never guesses an account.
+INSERT INTO setting (tenant_id, company_id, key, value) VALUES
+ (1, 1, 'account.cash', '1000'), (1, 1, 'account.bank', '1100'), (1, 1, 'account.sales', '4000'),
+ (1, 1, 'account.output_cgst', '2201'), (1, 1, 'account.output_sgst', '2202'), (1, 1, 'account.output_igst', '2203'),
+ (1, 1, 'account.round_off', '4900'), (1, 1, 'account.cost_of_sales', '5000'), (1, 1, 'account.stock', '1200');
+-- Invoice numbers for the current fiscal year. A new year needs a new row (the sale refuses without one).
+INSERT INTO doc_sequence (tenant_id, company_id, doc_type, fiscal_year, prefix) VALUES (1, 1, 'sales_invoice', '2026-27', 'SI');

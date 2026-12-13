@@ -23,7 +23,7 @@ kaLam_பரிவர்த்தனை_தொடங்கு(1, 1);
 ஓட்டம் = சமம்(ஓட்டம், ச[0].c, "1", "and the company");
 
 // __--- document numbers: gapless, locked, formatted by nUlakam -----------------------------------------------------__
-தளம்_செய் "INSERT INTO doc_sequence (tenant_id, company_id, doc_type, fiscal_year, prefix) VALUES (1, 1, 'sales_invoice', '2026-27', 'SI')", [];
+// __the series for 2026-27 comes from the demo seed (payiRci), so no row is inserted here__
 ஓட்டம் = சமம்(ஓட்டம், மதிப்பு(kaLam_அடுத்த_எண்(1, 1, "sales_invoice", "2026-27")), "SI/2026-27/000001", "the first number");
 ஓட்டம் = சமம்(ஓட்டம், மதிப்பு(kaLam_அடுத்த_எண்(1, 1, "sales_invoice", "2026-27")), "SI/2026-27/000002", "the second follows with no gap");
 ஓட்டம் = உறுதிசெய்(ஓட்டம், தவறா(kaLam_அடுத்த_எண்(1, 1, "sales_invoice", "2099-00")), "a series that does not exist is refused");

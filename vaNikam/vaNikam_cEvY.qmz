@@ -1,106 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Isha Maruff and Esan Maruff
-// __vaNikam/vaNikam_cEvY.qmz — routes: the retail sale, end to end__
+// __vaNikam/vaNikam_cEvY.qmz — routes: the retail sale. Only the route blocks live here (a test cannot import them under --vm).__
 // விற்பனை வழிகள்
 //
-// __POST /api/v1/sales/invoices — a counter sale.__
-// __A handler may only: read the request, authorise, load records, call nUlakam, persist, shape the response.__
-// __Every rule below is a call into nUlakam: FEFO (carakku), the scheduled-drug decision (marunqakam), pricing and tax__
-// __(vaNikam), the ledger entry (kaNakkiyal). Prices and tax rates come from the DATABASE, never from the request.__
-// __NOT YET RUN against PostgreSQL. Syntax-checked only. See urY/OPEN-QUESTIONS.md Q21, Q23.__
+// __POST /api/v1/sales/invoices — a counter sale. A handler may only: read the request, authorise, call the module, shape the reply.__
+// __Everything else is in vaNikam_viRpanY.qmz (tested against PostgreSQL: karuvi/viRpanY_pg_cOqaZY.qmz).__
+// __Exercised over real HTTP by hand (etamil --server, curl) against a throwaway database; there is no automated HTTP test yet.__
 
-இறக்கு "nUlakam/atiqqaLam/atiqqaLam.qmz";
-இறக்கு "nUlakam/carakku/qokuqi.qmz";
-இறக்கு "nUlakam/marunqakam/viqikaL.qmz";
-இறக்கு "nUlakam/vaNikam/vilY.qmz";
-இறக்கு "nUlakam/kaNakkiyal/viRpaZY_paqivu.qmz";
-இறக்கு "nUlakam/kaNakkiyal/pErEtu.qmz";
 இறக்கு "nUlakam/vativam/jEcAZ.qmz";
 இறக்கு "../atiqqaLam/atiqqaLam_kaLam.qmz";
-
-// விடை_பிழை(நிலை_குறி, செய்தி) — one error shape: a stable status and a bilingual message
-செயல் விடை_பிழை(குறி_மதிப்பு, செய்தி) { திரும்பு { நிலைக்_குறி: குறி_மதிப்பு, விடை_உடல்: { பிழை: செய்தி } }; }
-
-// அங்கீகாரம்(அனுமதிச்_சீட்டு) — the signed-in user from a bearer token, or a refusal that is already a reply
-செயல் அங்கீகாரம்(அனுமதிச்_சீட்டு) {
-    உரை_ = சொல்லாக்கு(அனுமதிச்_சீட்டு);
-    (இல்லை தொடங்குகிறதா(உரை_, "Bearer ")) எனில் { திரும்பு தவறு(விடை_பிழை(401, "உள்நுழைய வேண்டும்  (sign in first)")); }
-    உரிமைகள்_ = சீட்டு_சரிபார்(துண்டு(உரை_, 7, நீளம்(உரை_) - 7));
-    (தவறா(உரிமைகள்_)) எனில் { திரும்பு தவறு(விடை_பிழை(401, "சீட்டு செல்லாது  (the token is not valid)")); }
-    படித்தது = ஜேசான்_படி(மதிப்பு(உரிமைகள்_));
-    (தவறா(படித்தது)) எனில் { திரும்பு தவறு(விடை_பிழை(401, "சீட்டு செல்லாது  (the token is not valid)")); }
-    திரும்பு சரி(மதிப்பு(படித்தது));
-}
-
-// தொகுதியைக்_காண்(தொகுதிகள், குறி) — plumbing: the batch row with this id (no rule)
-செயல் தொகுதியைக்_காண்(தொகுதிகள், குறி_மதிப்பு) {
-    ஒவ்வொரு ஒன்று இல் தொகுதிகள் { (ஒன்று.குறி == குறி_மதிப்பு) எனில் { திரும்பு ஒன்று; } }
-    திரும்பு இன்மை;
-}
-
-// விற்பனை_உருவாக்கு(பயனர், கோரிக்கைத்_தரவு) — place one sale; returns {நிலைக்_குறி, விடை_உடல்}
-செயல் விற்பனை_உருவாக்கு(பயனர், கோரிக்கைத்_தரவு) {
-    குத்தகை = பயனர்["tenant_id"];
-    நிறுவனம் = பயனர்["company_id"];
-    இன்று_நாள் = இன்று();
-
-    தளம்_வினா "SELECT state_code, min_days_sale, prescription_valid_days, fiscal_start_month FROM company WHERE company_id = $1 AND tenant_id = $2",
-              [நிறுவனம், குத்தகை], நி_வரிசை;
-    (நீளம்(நி_வரிசை) == 0) எனில் { திரும்பு விடை_பிழை(404, "நிறுவனம் இல்லை  (no such company)"); }
-    நி = நி_வரிசை[0];
-
-    தளம்_வினா "SELECT code AS அட்டவணைக்_குறி, requires_prescription AS சீட்டு_வேண்டும், register_required AS பதிவேடு_வேண்டும், verified AS சரிபார்க்கப்பட்டது FROM drug_schedule WHERE tenant_id = $1 AND effective_from <= $2::text::date ORDER BY effective_from",
-              [குத்தகை, இன்று_நாள்], அட்டவணைகள்_;
-    வரிகள் = [];
-    எடுப்புகள் = [];
-    செலவு_மொத்தம் = 0;
-    ஒவ்வொரு ஒரு_கோரிக்கை இல் கோரிக்கைத்_தரவு["lines"] {
-        தளம்_வினா "SELECT p.product_id, p.hsn, d.schedule_code FROM product p LEFT JOIN drug d ON d.product_id = p.product_id WHERE p.product_id = $1 AND p.tenant_id = $2 AND p.company_id = $3 AND NOT p.archived",
-                  [ஒரு_கோரிக்கை["product_id"], குத்தகை, நிறுவனம்], பொ;
-        (நீளம்(பொ) == 0) எனில் { திரும்பு விடை_பிழை(404, "பொருள் இல்லை  (unknown product)"); }
-        தளம்_வினா "SELECT rate_text FROM tax_rate WHERE tenant_id = $1 AND hsn = $2 AND effective_from <= $3::text::date AND (effective_to IS NULL OR effective_to >= $4::text::date) ORDER BY effective_from DESC LIMIT 1",
-                  [குத்தகை, பொ[0].hsn, இன்று_நாள், இன்று_நாள்], வீ;
-        (நீளம்(வீ) == 0) எனில் {
-            // __No rate is seeded and none is assumed: refuse rather than sell at zero tax (open question Q6).__
-            திரும்பு விடை_பிழை(422, "இந்தப் பொருளுக்கு வரி வீதம் இல்லை  (no tax rate for this product)");
-        }
-        தளம்_வினா "SELECT b.batch_id AS குறி, b.lot_no AS லாட், to_char(b.expiry_on, 'YYYY-MM-DD') AS காலாவதி, q.on_hand AS அளவு, b.mrp AS எம்ஆர்பி, b.purchase_rate AS வாங்கு_விலை FROM batch b JOIN stock_quant q ON q.batch_id = b.batch_id WHERE b.product_id = $1 AND b.tenant_id = $2 AND b.company_id = $3 AND q.on_hand > 0",
-                  [ஒரு_கோரிக்கை["product_id"], குத்தகை, நிறுவனம்], தொ;
-        எடு = carakku_முதலில்_காலாவதி_எடு(தொ, ஒரு_கோரிக்கை["quantity"], இன்று_நாள், நி.min_days_sale);
-        (தவறா(எடு)) எனில் { திரும்பு விடை_பிழை(409, "போதிய இருப்பு இல்லை அல்லது காலாவதி  (insufficient sellable stock)"); }
-
-        குறியீடு_ = புலம்_அல்லது(பொ[0], "schedule_code", "");
-        (குறியீடு_ == இன்மை) எனில் { குறியீடு_ = ""; }
-        அனுமதி = marunqakam_விற்பனை_அனுமதி(அட்டவணைகள்_, குறியீடு_, ஒரு_கோரிக்கை["product_id"],
-                                             புலம்_அல்லது(கோரிக்கைத்_தரவு, "prescription", இன்மை), இன்று_நாள், நி.prescription_valid_days);
-        (தவறா(அனுமதி)) எனில் { திரும்பு விடை_பிழை(422, "மருந்துச் சீட்டு விதி மீறல்  (prescription rule not met)"); }
-
-        ஒவ்வொரு ஓர்_எடுப்பு இல் மதிப்பு(எடு) {
-            எடுப்புகள் = இணை(எடுப்புகள், { product_id: ஒரு_கோரிக்கை["product_id"], batch_id: ஓர்_எடுப்பு.குறி, quantity: ஓர்_எடுப்பு.அளவு });
-            தளம்_வினா "SELECT value, on_hand FROM stock_quant WHERE batch_id = $1", [ஓர்_எடுப்பு.குறி], நி2;
-            செலவு = carakku_மதிப்பு_எடு(ஓர்_எடுப்பு.அளவு, நி2[0].on_hand, நி2[0].value);
-            விற்ற_வரி = vaNikam_வரி_ஆக்கு(தொகுதியைக்_காண்(தொ, ஓர்_எடுப்பு.குறி).எம்ஆர்பி, ஓர்_எடுப்பு.அளவு, புலம்_அல்லது(ஒரு_கோரிக்கை, "discount_pct", 0),
-                                    மதிப்பு(எண்ணாக்கு(வீ[0].rate_text)), கோரிக்கைத்_தரவு["inside_state"], மதிப்பு(செலவு));
-            (தவறா(விற்ற_வரி)) எனில் { திரும்பு விடை_பிழை(422, "விலை கணக்கிட முடியவில்லை  (could not price the line)"); }
-            வரிகள் = இணை(வரிகள், மதிப்பு(விற்ற_வரி));
-        }
-    }
-    ஆவணம் = vaNikam_ஆவணம்_கூட்டு(வரிகள்);
-
-    kaLam_பரிவர்த்தனை_தொடங்கு(குத்தகை, நிறுவனம்);
-    புதிய_எண் = kaLam_அடுத்த_எண்(குத்தகை, நிறுவனம், "sales_invoice", atiqqaLam_நிதியாண்டு(இன்று_நாள், நி.fiscal_start_month));
-    (தவறா(புதிய_எண்)) எனில் { kaLam_திரும்பு(); திரும்பு விடை_பிழை(500, "புதிய_எண் தொடர் இல்லை  (no number series)"); }
-    // __The invoice rows, stock moves, journal and audit row are written here in ONE transaction: all or nothing.__
-    // __The row writers (invoice, lines, stock_move, journal, journal_line, register entry) are the next increment;__
-    // __this function stops at the point where every rule has been applied and the figures are final.__
-    kaLam_திரும்பு();
-    // __The response fields are plain ASCII names (decision 0016): clients and logs may have no Tamil fonts.__
-    திரும்பு { நிலைக்_குறி: 200, விடை_உடல்: { document_no: மதிப்பு(புதிய_எண்), payable: ஆவணம்.செலுத்த_வேண்டியது, round_off: ஆவணம்.சுற்று_வேறுபாடு,
-                                                  tax: ஆவணம்.வரி, tax_central: ஆவணம்.மத்தி, tax_state: ஆவணம்.மாநிலம், tax_integrated: ஆவணம்.ஒருங்கு, picks: எடுப்புகள் } };
-}
+இறக்கு "vaNikam_viRpanY.qmz";
 
 வழி பெறு, "/healthz" {
-    பதில் 200, ஜேசான்_ஆக்கு({ நலம்: "ok" });
+    பதில் 200, ஜேசான்_ஆக்கு({ status: "ok" });
 }
 
 வழி பதி, "/api/v1/sales/invoices" {
@@ -110,7 +22,7 @@
         பதில் தவறு_மதிப்பு(அ).நிலைக்_குறி, ஜேசான்_ஆக்கு(தவறு_மதிப்பு(அ).விடை_உடல்);
     } இன்றேல் {
         உ = ஜேசான்_படி(request_body);
-        (தவறா(உ)) எனில் { பதில் 400, ஜேசான்_ஆக்கு({ பிழை: "செல்லாத ஜேசான்  (invalid JSON)" }); }
+        (தவறா(உ)) எனில் { பதில் 400, ஜேசான்_ஆக்கு({ error: "செல்லாத ஜேசான்  (invalid JSON)" }); }
         இன்றேல் {
             விடை = விற்பனை_உருவாக்கு(மதிப்பு(அ), மதிப்பு(உ));
             பதில் விடை.நிலைக்_குறி, ஜேசான்_ஆக்கு(விடை.விடை_உடல்);

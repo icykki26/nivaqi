@@ -36,14 +36,21 @@ Portable PostgreSQL at `D:/src/_tools/postgres-16.16`, started on port 54329.
 - `karuvi/pg_cOqaZY.qmz`: **14 of 14** eTamil-on-PostgreSQL checks: SET LOCAL context, gapless numbers, audit row, tenant-scoped generated list query, a sale entry written by `kaNakku/kaNakku_kaLam.qmz` and re-checked by the database, rollback leaves nothing.
 - Driver limits found by running it are in `OPEN-QUESTIONS.md` Q29.
 
+## The sale, end to end (added 2026-12-13)
+
+`vaNikam/vaNikam_viRpanY.qmz` now writes every row of a counter sale in one transaction: invoice, lines, stock moves (at weighted-average cost), schedule register entries, prescription, journal (built by `nUlakam`, re-checked by the database), tender, audit.
+
+- `karuvi/viRpanY_pg_cOqaZY.qmz`: **55 of 55** against PostgreSQL (FEFO across two batches, totals and journal agree in the tables, a retried key does not sell twice, nine kinds of refusal write nothing, a scheduled drug needs a valid prescription and is registered, UPI debits the bank account, a missing account setting stops the sale).
+- Real HTTP: the server was started with `etamil --server` against a throwaway database and sent requests with `curl`: no token 401, bad token 401, sale 200 with its number, replay 200, too much stock 409, bad JSON 400.
+- Found by running: a Tamil `பிழை` field in error bodies and Tamil keys inside `picks` broke decision 0016 and the client's `error` field; both are now ASCII. The prescription was passed to the rule with the wrong field names; it is now mapped.
+
 ## Written, syntax-checked only, NOT run
 
-- `vaNikam/vaNikam_cEvY.qmz`: `etamil --check` passes. Its route blocks cannot be imported by a test under `--vm`, so its SQL was converted to `$n` but never executed.
 - `mukappu/`: Next.js sources; dependencies not installed, not type-checked, not built.
 
 ## Not built
 
-Purchase, returns, accounting and report routes; sign-in; the row writers of the sale handler; the `/stock/expiring`
+Purchase, returns, accounting and report routes; sign-in; split tender, credit sales and sales returns; a permission check on the sale route; the `/stock/expiring`
 route; `uqavi/` examples; CI; Playwright; the nUlakam README table rows. See `OPEN-QUESTIONS.md` Q21-Q28.
 
 ## Findings worth knowing
