@@ -28,12 +28,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check out the nUlakam libraries
-        uses: actions/checkout@v4
-        with:
-          repository: Maruff/eTamil_lang
-          ref: ${{ env.ETAMIL_LIBS_REF }}
-          path: etamil-libs
+      # Outside the workspace, so the twin check does not read the library's own documents.
+      - name: Fetch the nUlakam libraries
+        run: git clone --quiet --depth 1 --branch "${ETAMIL_LIBS_REF}" https://github.com/Maruff/eTamil_lang "${RUNNER_TEMP}/etamil-libs"
 
       - name: Install eTamil ${{ env.ETAMIL_VERSION }}
         run: |
@@ -42,7 +39,7 @@ jobs:
           curl -fsSLO "${base}/etamil-linux-x64.tar.gz.sha256"
           sha256sum -c etamil-linux-x64.tar.gz.sha256
           tar -xzf etamil-linux-x64.tar.gz
-          echo "ETAMIL_PATH=${PWD}/etamil-libs" >> "${GITHUB_ENV}"
+          echo "ETAMIL_PATH=${RUNNER_TEMP}/etamil-libs" >> "${GITHUB_ENV}"
           echo "${PWD}/etamil-linux-x64" >> "${GITHUB_PATH}"
 
       - name: Test the check
