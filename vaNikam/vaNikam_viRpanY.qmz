@@ -29,28 +29,59 @@
     (தவறா(உரிமைகள்_)) எனில் { திரும்பு தவறு(விடை_பிழை(401, "சீட்டு செல்லாது  (the token is not valid)")); }
     படித்தது = ஜேசான்_படி(மதிப்பு(உரிமைகள்_));
     (தவறா(படித்தது)) எனில் { திரும்பு தவறு(விடை_பிழை(401, "சீட்டு செல்லாது  (the token is not valid)")); }
+    // __a signed token can still lack a claim or carry the wrong type: the handlers index these fields, so they are checked here.__
+    (இல்லை (வகை(மதிப்பு(படித்தது)) == "a record")) எனில் { திரும்பு தவறு(விடை_பிழை(401, "சீட்டு செல்லாது  (the token is not valid)")); }
+    ஒவ்வொரு பெயர்_ இல் ["tenant_id", "company_id", "user_id"] {
+        (இல்லை atiqqaLam_முழு_எண்ணா(புலம்_அல்லது(மதிப்பு(படித்தது), பெயர்_, இன்மை))) எனில் { திரும்பு தவறு(விடை_பிழை(401, "சீட்டில் " & பெயர்_ & " இல்லை  (the token lacks " & பெயர்_ & ")")); }
+    }
     திரும்பு சரி(மதிப்பு(படித்தது));
 }
 
 // ── request ────────────────────────────────────────────────────────────────
 
-// விற்_கோரிக்கை_சரிபார்(கோரல்) — சரி(மெய்) or தவறு(message). Shape only; business rules are nUlakam's.
+// விற்_சீட்டு_சரிபார்(சீட்டு_) — the shape of the prescription in a request: text where text is wanted, a real date, a list of ids
+செயல் விற்_சீட்டு_சரிபார்(சீட்டு_) {
+    (இல்லை (வகை(சீட்டு_) == "a record")) எனில் { திரும்பு தவறு("prescription ஒரு பதிவாக இருக்க வேண்டும்  (prescription must be an object)"); }
+    ஒவ்வொரு பெயர்_ இல் ["doctor_name", "doctor_reg_no", "patient_name"] {
+        (இல்லை atiqqaLam_உரையா(புலம்_அல்லது(சீட்டு_, பெயர்_, இன்மை))) எனில் { திரும்பு தவறு("prescription." & பெயர்_ & " உரையாக இருக்க வேண்டும்  (must be text)"); }
+    }
+    (இல்லை atiqqaLam_நாள்_சரியா(புலம்_அல்லது(சீட்டு_, "issued_on", இன்மை))) எனில் { திரும்பு தவறு("prescription.issued_on YYYY-MM-DD நாளாக இருக்க வேண்டும்  (must be a date)"); }
+    (இல்லை (வகை(புலம்_அல்லது(சீட்டு_, "product_ids", இன்மை)) == "an array")) எனில் { திரும்பு தவறு("prescription.product_ids பட்டியலாக இருக்க வேண்டும்  (must be a list)"); }
+    திரும்பு சரி(மெய்);
+}
+
+// விற்_கோரிக்கை_சரிபார்(கோரல்) — சரி(மெய்) or தவறு(message). Shape and TYPES only; business rules are nUlakam's.
+// __a request may put any JSON in any field and arithmetic on the wrong type stops the program, so every field is typed first.__
 செயல் விற்_கோரிக்கை_சரிபார்(கோரல்) {
+    (இல்லை (வகை(கோரல்) == "a record")) எனில் { திரும்பு தவறு("கோரிக்கை ஒரு பதிவாக இருக்க வேண்டும்  (the request must be an object)"); }
     வரிகள்_ = புலம்_அல்லது(கோரல், "lines", இன்மை);
-    (வரிகள்_ == இன்மை) எனில் { திரும்பு தவறு("lines வேண்டும்  (lines are required)"); }
+    (இல்லை (வகை(வரிகள்_) == "an array")) எனில் { திரும்பு தவறு("lines பட்டியலாக இருக்க வேண்டும்  (lines must be a list)"); }
     (நீளம்(வரிகள்_) == 0) எனில் { திரும்பு தவறு("குறைந்தது ஒரு வரி வேண்டும்  (at least one line is required)"); }
     பார்த்தவை = [];
     ஒவ்வொரு ஒரு_வரி_ இல் வரிகள்_ {
+        (இல்லை (வகை(ஒரு_வரி_) == "a record")) எனில் { திரும்பு தவறு("ஒவ்வொரு வரியும் பதிவு  (each line must be an object)"); }
         குறி_ = புலம்_அல்லது(ஒரு_வரி_, "product_id", இன்மை);
-        அளவு_ = புலம்_அல்லது(ஒரு_வரி_, "quantity", 0);
-        (குறி_ == இன்மை) எனில் { திரும்பு தவறு("product_id வேண்டும்  (product_id is required)"); }
-        (அளவு_ <= 0 அல்லது இல்லை (தரை(அளவு_) == அளவு_)) எனில் { திரும்பு தவறு("quantity முழு எண்ணாகவும் 0-க்கு மேலும் இருக்க வேண்டும்  (quantity must be a whole number above zero)"); }
+        அளவு_ = புலம்_அல்லது(ஒரு_வரி_, "quantity", இன்மை);
+        (இல்லை atiqqaLam_முழு_எண்ணா(குறி_)) எனில் { திரும்பு தவறு("product_id முழு எண்  (product_id must be a whole number)"); }
+        (இல்லை atiqqaLam_முழு_எண்ணா(அளவு_)) எனில் { திரும்பு தவறு("quantity முழு எண்ணாகவும் 0-க்கு மேலும் இருக்க வேண்டும்  (quantity must be a whole number above zero)"); }
+        (அளவு_ <= 0) எனில் { திரும்பு தவறு("quantity முழு எண்ணாகவும் 0-க்கு மேலும் இருக்க வேண்டும்  (quantity must be a whole number above zero)"); }
+        தள்ளுபடி_ = புலம்_அல்லது(ஒரு_வரி_, "discount_pct", 0);
+        (இல்லை atiqqaLam_எண்ணா(தள்ளுபடி_)) எனில் { திரும்பு தவறு("discount_pct எண்  (discount_pct must be a number)"); }
         ஒவ்வொரு ஒன்று_ இல் பார்த்தவை { (ஒன்று_ == குறி_) எனில் { திரும்பு தவறு("ஒரு பொருள் ஒரு வரியில் மட்டும்  (each product once per invoice)"); } }
         பார்த்தவை = இணை(பார்த்தவை, குறி_);
     }
     முறை_ = புலம்_அல்லது(கோரல், "payment", "cash");
-    (முறை_ == "cash" அல்லது முறை_ == "upi" அல்லது முறை_ == "card") எனில் { திரும்பு சரி(மெய்); }
-    திரும்பு தவறு("payment: cash, upi அல்லது card  (payment must be cash, upi or card)");
+    (இல்லை (முறை_ == "cash" அல்லது முறை_ == "upi" அல்லது முறை_ == "card")) எனில் { திரும்பு தவறு("payment: cash, upi அல்லது card  (payment must be cash, upi or card)"); }
+    திறவு_ = புலம்_அல்லது(கோரல், "idempotency_key", இன்மை);
+    (இல்லை (திறவு_ == இன்மை)) எனில் {
+        (இல்லை atiqqaLam_உரையா(திறவு_)) எனில் { திரும்பு தவறு("idempotency_key உரை  (idempotency_key must be text)"); }
+        (நீளம்(திறவு_) > 100) எனில் { திரும்பு தவறு("idempotency_key மிக நீளம்  (idempotency_key is too long)"); }
+    }
+    வா_ = புலம்_அல்லது(கோரல், "customer_id", இன்மை);
+    (இல்லை (வா_ == இன்மை)) எனில் { (இல்லை atiqqaLam_முழு_எண்ணா(வா_)) எனில் { திரும்பு தவறு("customer_id முழு எண்  (customer_id must be a whole number)"); } }
+    ச_ = புலம்_அல்லது(கோரல், "prescription", இன்மை);
+    (இல்லை (ச_ == இன்மை)) எனில் { திரும்பு விற்_சீட்டு_சரிபார்(ச_); }
+    திரும்பு சரி(மெய்);
 }
 
 // விற்_சீட்டு_ஆக்கு(கோரல்) — the request's prescription mapped to the shape marunqakam expects, or இன்மை

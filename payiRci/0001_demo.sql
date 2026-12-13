@@ -28,3 +28,11 @@ INSERT INTO setting (tenant_id, company_id, key, value) VALUES
  (1, 1, 'account.round_off', '4900'), (1, 1, 'account.cost_of_sales', '5000'), (1, 1, 'account.stock', '1200');
 -- Invoice numbers for the current fiscal year. A new year needs a new row (the sale refuses without one).
 INSERT INTO doc_sequence (tenant_id, company_id, doc_type, fiscal_year, prefix) VALUES (1, 1, 'sales_invoice', '2026-27', 'SI');
+-- Purchases and returns: one more account, the settings that point at it, and the number series each document uses.
+INSERT INTO account (tenant_id, company_id, code, name, kind) VALUES (1, 1, '1302', 'Input IGST', 'asset');
+INSERT INTO setting (tenant_id, company_id, key, value) VALUES
+ (1, 1, 'account.input_cgst', '1300'), (1, 1, 'account.input_sgst', '1301'), (1, 1, 'account.input_igst', '1302'),
+ (1, 1, 'account.payable', '2000');
+INSERT INTO doc_sequence (tenant_id, company_id, doc_type, fiscal_year, prefix) VALUES
+ (1, 1, 'goods_receipt', '2026-27', 'GR'), (1, 1, 'vendor_bill', '2026-27', 'VB'),
+ (1, 1, 'sales_return', '2026-27', 'SR'), (1, 1, 'purchase_return', '2026-27', 'PR');

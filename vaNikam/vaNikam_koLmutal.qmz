@@ -1,0 +1,218 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Isha Maruff and Esan Maruff
+// __vaNikam/vaNikam_koLmutal.qmz — the purchase: a vendor's bill with the goods received, into stock and the ledger__
+// கொள்முதல் — விற்பனையாளர் பட்டியலும் பெற்ற சரக்கும்
+//
+// __Same shape as the sale (vaNikam_viRpanY.qmz): validate the request and every field's TYPE, apply every rule (nUlakam), and only then__
+// __write, all in the caller's transaction. A refusal writes nothing and gives its document numbers back.__
+// __One request is one goods receipt plus the vendor's bill for it. Prices are the vendor's, tax-EXCLUSIVE, in paise per reference unit;__
+// __the tax rate comes from the database by HSN and date, never from the request, and a product with no rate is refused (open question Q6).__
+// __No purchase order is needed to receive goods: the order lifecycle is not built (see urY/OPEN-QUESTIONS.md).__
+
+இறக்கு "nUlakam/kaNakkiyal/carakku_paqivu.qmz";
+இறக்கு "vaNikam_viRpanY.qmz";
+
+// கணக்கு_வரிசைகள்(குத்தகை, நிறுவனம், தேவை_) — சரி(setting rows) when every `account.<name>` in தேவை_ is set, else தவறு naming the missing ones
+// __the same rule as the sale's: an account is never guessed.__
+செயல் கணக்கு_வரிசைகள்(குத்தகை, நிறுவனம், தேவை_) {
+    தளம்_வினா "SELECT key AS setting_key, value AS setting_value FROM setting WHERE tenant_id = $1 AND (company_id = $2 OR company_id IS NULL) AND key LIKE 'account.%' ORDER BY company_id ASC NULLS FIRST",
+              [குத்தகை, நிறுவனம்], வ_;
+    இல்லாதவை = "";
+    ஒவ்வொரு ஒரு_பெயர் இல் தேவை_ {
+        (விற்_அமைவு_காண்(வ_, "account." & ஒரு_பெயர்) == இன்மை) எனில் { இல்லாதவை = இல்லாதவை & " account." & ஒரு_பெயர்; }
+    }
+    (இல்லை (இல்லாதவை == "")) எனில் { திரும்பு தவறு("கணக்கு அமைவு இல்லை:" & இல்லாதவை & "  (account settings missing)"); }
+    திரும்பு சரி(வ_);
+}
+
+// ── request ────────────────────────────────────────────────────────────────
+
+// கொ_வரி_சரிபார்(ஒரு_வரி_) — one bill line's shape and types: சரி(its batch key) or தவறு(message)
+செயல் கொ_வரி_சரிபார்(ஒரு_வரி_) {
+    (இல்லை (வகை(ஒரு_வரி_) == "a record")) எனில் { திரும்பு தவறு("ஒவ்வொரு வரியும் பதிவு  (each line must be an object)"); }
+    லாட்_ = புலம்_அல்லது(ஒரு_வரி_, "lot_no", இன்மை);
+    (இல்லை atiqqaLam_முழு_எண்ணா(புலம்_அல்லது(ஒரு_வரி_, "product_id", இன்மை))) எனில் { திரும்பு தவறு("product_id முழு எண்  (product_id must be a whole number)"); }
+    (இல்லை atiqqaLam_உரையா(லாட்_)) எனில் { திரும்பு தவறு("lot_no உரை  (lot_no must be text)"); }
+    (லாட்_ == "" அல்லது நீளம்(லாட்_) > 50) எனில் { திரும்பு தவறு("lot_no 1 முதல் 50 எழுத்துகள்  (lot_no must be 1 to 50 characters)"); }
+    (இல்லை atiqqaLam_நாள்_சரியா(புலம்_அல்லது(ஒரு_வரி_, "expiry_on", இன்மை))) எனில் { திரும்பு தவறு("expiry_on YYYY-MM-DD நாளாக இருக்க வேண்டும்  (expiry_on must be a date)"); }
+    (இல்லை atiqqaLam_முழு_எண்ணா(புலம்_அல்லது(ஒரு_வரி_, "quantity", இன்மை))) எனில் { திரும்பு தவறு("quantity முழு எண்  (quantity must be a whole number)"); }
+    (புலம்_அல்லது(ஒரு_வரி_, "quantity", 0) <= 0) எனில் { திரும்பு தவறு("quantity 0-க்கு மேல்  (quantity must be above zero)"); }
+    ஒவ்வொரு பெயர்_ இல் ["free_quantity", "rate", "mrp"] {
+        மதிப்பீடு_ = புலம்_அல்லது(ஒரு_வரி_, பெயர்_, 0);
+        (இல்லை atiqqaLam_முழு_எண்ணா(மதிப்பீடு_)) எனில் { திரும்பு தவறு(பெயர்_ & " முழு எண்  (" & பெயர்_ & " must be a whole number)"); }
+        (மதிப்பீடு_ < 0) எனில் { திரும்பு தவறு(பெயர்_ & " எதிர்மறை அல்ல  (" & பெயர்_ & " cannot be negative)"); }
+    }
+    திரும்பு சரி("" & ஒரு_வரி_["product_id"] & "|" & லாட்_ & "|" & ஒரு_வரி_["expiry_on"]);
+}
+
+// கொ_கோரல்_சரிபார்(கோரல்) — சரி(மெய்) or தவறு(message). Shape and TYPES only.
+செயல் கொ_கோரல்_சரிபார்(கோரல்) {
+    (இல்லை (வகை(கோரல்) == "a record")) எனில் { திரும்பு தவறு("கோரிக்கை ஒரு பதிவாக இருக்க வேண்டும்  (the request must be an object)"); }
+    (இல்லை atiqqaLam_முழு_எண்ணா(புலம்_அல்லது(கோரல், "vendor_id", இன்மை))) எனில் { திரும்பு தவறு("vendor_id முழு எண்  (vendor_id must be a whole number)"); }
+    குறிப்பு_ = புலம்_அல்லது(கோரல், "vendor_ref", இன்மை);
+    (இல்லை atiqqaLam_உரையா(குறிப்பு_)) எனில் { திரும்பு தவறு("vendor_ref உரை  (vendor_ref must be text)"); }
+    (குறிப்பு_ == "" அல்லது நீளம்(குறிப்பு_) > 100) எனில் { திரும்பு தவறு("vendor_ref 1 முதல் 100 எழுத்துகள்  (vendor_ref must be 1 to 100 characters)"); }
+    (இல்லை atiqqaLam_நாள்_சரியா(புலம்_அல்லது(கோரல், "billed_on", இன்மை))) எனில் { திரும்பு தவறு("billed_on YYYY-MM-DD நாளாக இருக்க வேண்டும்  (billed_on must be a date)"); }
+    மொத்தம்_ = புலம்_அல்லது(கோரல், "bill_total", இன்மை);
+    (இல்லை (மொத்தம்_ == இன்மை)) எனில் { (இல்லை atiqqaLam_முழு_எண்ணா(மொத்தம்_)) எனில் { திரும்பு தவறு("bill_total முழு எண் (பைசா)  (bill_total must be whole paise)"); } }
+    வரிகள்_ = புலம்_அல்லது(கோரல், "lines", இன்மை);
+    (இல்லை (வகை(வரிகள்_) == "an array")) எனில் { திரும்பு தவறு("lines பட்டியலாக இருக்க வேண்டும்  (lines must be a list)"); }
+    (நீளம்(வரிகள்_) == 0) எனில் { திரும்பு தவறு("குறைந்தது ஒரு வரி வேண்டும்  (at least one line is required)"); }
+    பார்த்தவை = [];
+    ஒவ்வொரு ஒரு_வரி_ இல் வரிகள்_ {
+        சா_ = கொ_வரி_சரிபார்(ஒரு_வரி_);
+        (தவறா(சா_)) எனில் { திரும்பு சா_; }
+        ஒவ்வொரு ஒன்று_ இல் பார்த்தவை { (ஒன்று_ == மதிப்பு(சா_)) எனில் { திரும்பு தவறு("ஒரே தொகுதி இரு வரிகளில்  (the same batch twice on one bill)"); } }
+        பார்த்தவை = இணை(பார்த்தவை, மதிப்பு(சா_));
+    }
+    திரும்பு சரி(மெய்);
+}
+
+// ── rules: one bill line ───────────────────────────────────────────────────
+
+// கொ_வரி_தயார்(...) — சரி({the line ready to write}) or தவறு(a reply). Locks an existing batch (FOR UPDATE).
+// __The tax rate is the one in force on the VENDOR'S BILL DATE (வரி_நாள்), not today: a bill dated last month is taxed as last month.__
+செயல் கொ_வரி_தயார்(குத்தகை, நிறுவனம், ஒரு_வரி_, உள்_மாநிலம், இன்று_நாள், வரி_நாள்) {
+    தளம்_வினா "SELECT p.product_id, p.hsn, d.product_id AS drug_id FROM product p LEFT JOIN drug d ON d.product_id = p.product_id WHERE p.product_id = $1 AND p.tenant_id = $2 AND p.company_id = $3 AND NOT p.archived",
+              [ஒரு_வரி_["product_id"], குத்தகை, நிறுவனம்], பொ;
+    (நீளம்(பொ) == 0) எனில் { திரும்பு தவறு(விடை_பிழை(404, "பொருள் இல்லை  (unknown product)")); }
+    (பொ[0].hsn == இன்மை) எனில் { திரும்பு தவறு(விடை_பிழை(422, "பொருளுக்கு HSN இல்லை  (the product has no HSN)")); }
+    தளம்_வினா "SELECT rate_text FROM tax_rate WHERE tenant_id = $1 AND hsn = $2 AND effective_from <= $3::text::date AND (effective_to IS NULL OR effective_to >= $4::text::date) ORDER BY effective_from DESC LIMIT 1",
+              [குத்தகை, பொ[0].hsn, வரி_நாள், வரி_நாள்], வீ;
+    (நீளம்(வீ) == 0) எனில் { திரும்பு தவறு(விடை_பிழை(422, "இந்தப் பொருளுக்கு வரி வீதம் இல்லை  (no tax rate for this product)")); }
+
+    கூடுதல் = புலம்_அல்லது(ஒரு_வரி_, "free_quantity", 0);
+    // __the batch rules (a real expiry after today, an MRP not below the rate, whole positive stock) are nUlakam's.__
+    சோதனை_தொகுதி = carakku_தொகுதி_ஆக்கு("-", ஒரு_வரி_["lot_no"], ஒரு_வரி_["expiry_on"], ஒரு_வரி_["quantity"] + கூடுதல், புலம்_அல்லது(ஒரு_வரி_, "mrp", 0),
+                                         புலம்_அல்லது(ஒரு_வரி_, "rate", 0), இன்று_நாள்);
+    (தவறா(சோதனை_தொகுதி)) எனில் { திரும்பு தவறு(விடை_பிழை(422, "தொகுதி செல்லாது  (the batch is not valid): " & தவறு_மதிப்பு(சோதனை_தொகுதி))); }
+
+    தளம்_வினா "SELECT batch_id, mrp FROM batch WHERE tenant_id = $1 AND company_id = $2 AND product_id = $3 AND lot_no = $4 AND expiry_on = $5::text::date FOR UPDATE",
+              [குத்தகை, நிறுவனம், ஒரு_வரி_["product_id"], ஒரு_வரி_["lot_no"], ஒரு_வரி_["expiry_on"]], உள்ளது;
+    தொகுதி_குறி = இன்மை;
+    (நீளம்(உள்ளது) > 0) எனில் {
+        // __the same lot arriving again joins the batch already held; a different MRP for the same lot is a mistake to surface, not to pick between.__
+        (இல்லை (உள்ளது[0].mrp == புலம்_அல்லது(ஒரு_வரி_, "mrp", 0))) எனில் { திரும்பு தவறு(விடை_பிழை(422, "இந்தத் தொகுதிக்கு வேறு எம்ஆர்பி உள்ளது  (this lot is already held with a different MRP)")); }
+        தொகுதி_குறி = உள்ளது[0].batch_id;
+    }
+    அடிப்படை = ஒரு_வரி_["quantity"] * புலம்_அல்லது(ஒரு_வரி_, "rate", 0);
+    வரி_ = vaNikam_கொள்முதல்_வரி(அடிப்படை, மதிப்பு(எண்ணாக்கு(வீ[0].rate_text)), உள்_மாநிலம்);
+    (தவறா(வரி_)) எனில் { திரும்பு தவறு(விடை_பிழை(422, "வரி கணக்கிட முடியவில்லை  (could not work out the tax)")); }
+    திரும்பு சரி({ product_id: ஒரு_வரி_["product_id"], lot: ஒரு_வரி_["lot_no"], expiry: ஒரு_வரி_["expiry_on"], quantity: ஒரு_வரி_["quantity"],
+                   free: கூடுதல், rate: புலம்_அல்லது(ஒரு_வரி_, "rate", 0), mrp: புலம்_அல்லது(ஒரு_வரி_, "mrp", 0), base: அடிப்படை,
+                   rate_text: வீ[0].rate_text, batch_id: தொகுதி_குறி, drug: இல்லை (பொ[0].drug_id == இன்மை), வரி: மதிப்பு(வரி_) });
+}
+
+// ── persistence ────────────────────────────────────────────────────────────
+
+// கொ_எழுது(...) — receipt, batches, receipt lines, stock moves, bill, journal and audit row. Returns சரி({bill_id, receipt_id, lines}).
+செயல் கொ_எழுது(குத்தகை, நிறுவனம், பயனர்_குறி, இன்று_நாள், கிடங்கு, ரசீது_எண், பட்டியல்_எண், கோரல், விவரங்கள், கூட்டு, விற்பனையாளர், கணக்குகள்) {
+    தளம்_வினா "INSERT INTO goods_receipt (tenant_id, company_id, doc_no, received_on, vendor_id, status) VALUES ($1, $2, $3, $4::text::date, $5, 'confirmed') RETURNING receipt_id",
+              [குத்தகை, நிறுவனம், ரசீது_எண், இன்று_நாள், விற்பனையாளர்], ர;
+    ரசீது = ர[0].receipt_id;
+    முடிவுகள் = [];
+    ஒவ்வொரு ஒரு_வரி இல் விவரங்கள் {
+        தொகுதி = ஒரு_வரி.batch_id;
+        (தொகுதி == இன்மை) எனில் {
+            தளம்_வினா "INSERT INTO batch (tenant_id, company_id, product_id, lot_no, expiry_on, mrp, purchase_rate, received_on) VALUES ($1, $2, $3, $4, $5::text::date, $6, $7, $8::text::date) RETURNING batch_id",
+                      [குத்தகை, நிறுவனம், ஒரு_வரி.product_id, ஒரு_வரி.lot, ஒரு_வரி.expiry, ஒரு_வரி.mrp, ஒரு_வரி.rate, இன்று_நாள்], பு;
+            தொகுதி = பு[0].batch_id;
+        }
+        தளம்_செய் "INSERT INTO goods_receipt_line (receipt_id, batch_id, quantity, free_quantity, rate, base, tax, tax_rate_text) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+                  [ரசீது, தொகுதி, ஒரு_வரி.quantity, ஒரு_வரி.free, ஒரு_வரி.rate, ஒரு_வரி.base, ஒரு_வரி.வரி.வரி, ஒரு_வரி.rate_text];
+        // __free units come in with the paid ones; the value carried is what was PAID, so the average cost falls with a scheme.__
+        தளம்_செய் "INSERT INTO stock_move (tenant_id, company_id, warehouse_id, batch_id, product_id, kind, quantity, value, source_type, source_id, moved_on) VALUES ($1, $2, $3, $4, $5, 'receipt', $6, $7, 'goods_receipt', $8, $9::text::date)",
+                  [குத்தகை, நிறுவனம், கிடங்கு, தொகுதி, ஒரு_வரி.product_id, ஒரு_வரி.quantity + ஒரு_வரி.free, ஒரு_வரி.base, ரசீது, இன்று_நாள்];
+        முடிவுகள் = இணை(முடிவுகள், { product_id: ஒரு_வரி.product_id, batch_id: தொகுதி, lot: ஒரு_வரி.lot, quantity: ஒரு_வரி.quantity, free_quantity: ஒரு_வரி.free,
+                                    base: ஒரு_வரி.base, tax: ஒரு_வரி.வரி.வரி });
+    }
+    தளம்_வினா "INSERT INTO vendor_bill (tenant_id, company_id, doc_no, vendor_ref, billed_on, vendor_id, receipt_id, base, tax_central, tax_state, tax_integrated, total, status) VALUES ($1, $2, $3, $4, $5::text::date, $6, $7, $8, $9, $10, $11, $12, 'posted') RETURNING bill_id",
+              [குத்தகை, நிறுவனம், பட்டியல்_எண், கோரல்["vendor_ref"], கோரல்["billed_on"], விற்பனையாளர், ரசீது, கூட்டு.அடிப்படை, கூட்டு.மத்தி, கூட்டு.மாநிலம், கூட்டு.ஒருங்கு, கூட்டு.மொத்தம்], பி;
+    பட்டியல் = பி[0].bill_id;
+    பரிவர்த்தனை_ = kaNakkiyal_கொள்முதல்_பதிவு(பட்டியல்_எண், இன்று_நாள், கூட்டு.அடிப்படை, கூட்டு.மத்தி, கூட்டு.மாநிலம், கூட்டு.ஒருங்கு,
+                    { சரக்கு: கணக்குகள்.சரக்கு, உள்ளீட்டு_மத்தி: கணக்குகள்.மத்தி, உள்ளீட்டு_மாநிலம்: கணக்குகள்.மாநிலம், உள்ளீட்டு_ஒருங்கு: கணக்குகள்.ஒருங்கு, கொடுக்க_வேண்டியது: கணக்குகள்.செலுத்த });
+    (தவறா(பரிவர்த்தனை_)) எனில் { திரும்பு பரிவர்த்தனை_; }
+    ஜ_ = kaNakku_பதி(குத்தகை, நிறுவனம், பயனர்_குறி, மதிப்பு(பரிவர்த்தனை_), "vendor_bill", பட்டியல்);
+    (தவறா(ஜ_)) எனில் { திரும்பு ஜ_; }
+    தளம்_செய் "UPDATE vendor_bill SET journal_id = $1 WHERE bill_id = $2", [மதிப்பு(ஜ_), பட்டியல்];
+    kaLam_தணிக்கை(குத்தகை, நிறுவனம், பயனர்_குறி, "create", "vendor_bill", பட்டியல், { document_no: பட்டியல்_எண், vendor_ref: கோரல்["vendor_ref"], total: கூட்டு.மொத்தம் });
+    திரும்பு சரி({ bill_id: பட்டியல், receipt_id: ரசீது, lines: முடிவுகள் });
+}
+
+// ── the purchase ───────────────────────────────────────────────────────────
+
+// கொ_செய்(பயனர், கோரல்) — everything, inside the caller's transaction; returns {நிலைக்_குறி, விடை_உடல்}.
+செயல் கொ_செய்(பயனர், கோரல்) {
+    குத்தகை = பயனர்["tenant_id"];
+    நிறுவனம் = பயனர்["company_id"];
+    இன்று_நாள் = இன்று();
+    சரி_ = கொ_கோரல்_சரிபார்(கோரல்);
+    (தவறா(சரி_)) எனில் { திரும்பு விடை_பிழை(400, தவறு_மதிப்பு(சரி_)); }
+
+    தளம்_வினா "SELECT state_code, fiscal_start_month FROM company WHERE company_id = $1 AND tenant_id = $2", [நிறுவனம், குத்தகை], நி_வரிசை;
+    (நீளம்(நி_வரிசை) == 0) எனில் { திரும்பு விடை_பிழை(404, "நிறுவனம் இல்லை  (no such company)"); }
+    நி = நி_வரிசை[0];
+    தளம்_வினா "SELECT warehouse_id FROM warehouse WHERE tenant_id = $1 AND company_id = $2 ORDER BY warehouse_id LIMIT 1", [குத்தகை, நிறுவனம்], கி;
+    (நீளம்(கி) == 0) எனில் { திரும்பு விடை_பிழை(500, "கிடங்கு இல்லை  (no warehouse set up)"); }
+    வ_ = கணக்கு_வரிசைகள்(குத்தகை, நிறுவனம், ["stock", "input_cgst", "input_sgst", "input_igst", "payable"]);
+    (தவறா(வ_)) எனில் { திரும்பு விடை_பிழை(500, தவறு_மதிப்பு(வ_)); }
+    கணக்குகள் = { சரக்கு: விற்_அமைவு_காண்(மதிப்பு(வ_), "account.stock"), மத்தி: விற்_அமைவு_காண்(மதிப்பு(வ_), "account.input_cgst"),
+                  மாநிலம்: விற்_அமைவு_காண்(மதிப்பு(வ_), "account.input_sgst"), ஒருங்கு: விற்_அமைவு_காண்(மதிப்பு(வ_), "account.input_igst"),
+                  செலுத்த: விற்_அமைவு_காண்(மதிப்பு(வ_), "account.payable") };
+
+    // __the vendor decides inside-state or not, by state code. A vendor with no state code is refused: the split cannot be guessed.__
+    தளம்_வினா "SELECT partner_id, state_code, drug_licence_no, to_char(drug_licence_to, 'YYYY-MM-DD') AS licence_to FROM partner WHERE partner_id = $1 AND tenant_id = $2 AND company_id = $3 AND NOT archived AND kind IN ('vendor','both')",
+              [கோரல்["vendor_id"], குத்தகை, நிறுவனம்], வி;
+    (நீளம்(வி) == 0) எனில் { திரும்பு விடை_பிழை(404, "விற்பனையாளர் இல்லை  (unknown vendor)"); }
+    (வி[0].state_code == இன்மை) எனில் { திரும்பு விடை_பிழை(422, "விற்பனையாளருக்கு மாநிலக் குறியீடு இல்லை  (the vendor has no state code)"); }
+    உள்_மாநிலம் = (வி[0].state_code == நி.state_code);
+
+    // __a vendor's invoice number cannot be entered twice (the UNIQUE constraint is the backstop).__
+    தளம்_வினா "SELECT doc_no FROM vendor_bill WHERE tenant_id = $1 AND company_id = $2 AND vendor_id = $3 AND vendor_ref = $4",
+              [குத்தகை, நிறுவனம், கோரல்["vendor_id"], கோரல்["vendor_ref"]], இரட்டை;
+    (நீளம்(இரட்டை) > 0) எனில் { திரும்பு விடை_பிழை(409, "இந்தப் பட்டியல் ஏற்கனவே பதிவானது: " & இரட்டை[0].doc_no & "  (this vendor bill is already entered)"); }
+
+    விவரங்கள் = [];
+    வரிகள் = [];
+    மருந்து_உண்டு = பொய்;
+    ஒவ்வொரு ஒரு_வரி_ இல் கோரல்["lines"] {
+        வ = கொ_வரி_தயார்(குத்தகை, நிறுவனம், ஒரு_வரி_, உள்_மாநிலம், இன்று_நாள், கோரல்["billed_on"]);
+        (தவறா(வ)) எனில் { திரும்பு தவறு_மதிப்பு(வ); }
+        விவரங்கள் = இணை(விவரங்கள், மதிப்பு(வ));
+        வரிகள் = இணை(வரிகள், மதிப்பு(வ).வரி);
+        (மதிப்பு(வ).drug) எனில் { மருந்து_உண்டு = மெய்; }
+    }
+    // __goods that are drugs may only come from a vendor holding a drug licence that has not run out (Q7: only presence is checked).__
+    (மருந்து_உண்டு) எனில் {
+        (வி[0].drug_licence_no == இன்மை அல்லது வி[0].licence_to == இன்மை) எனில் { திரும்பு விடை_பிழை(422, "விற்பனையாளரின் மருந்து உரிமம் இல்லை  (the vendor has no drug licence on record)"); }
+        உரிமம் = marunqakam_உரிமம்_செல்லுமா(வி[0].drug_licence_no, வி[0].licence_to, இன்று_நாள்);
+        (தவறா(உரிமம்)) எனில் { திரும்பு விடை_பிழை(422, "விற்பனையாளரின் மருந்து உரிமம் செல்லாது  (the vendor's drug licence is not valid)"); }
+    }
+    கூட்டு = vaNikam_கொள்முதல்_கூட்டு(வரிகள்);
+    (கூட்டு.மொத்தம் <= 0) எனில் { திரும்பு விடை_பிழை(422, "பட்டியல் தொகை பூஜ்யம்  (the bill total is zero)"); }
+    // __the vendor's printed total, when sent, must equal ours to the paisa: a difference is surfaced, never absorbed.__
+    அச்சிட்டது = புலம்_அல்லது(கோரல், "bill_total", இன்மை);
+    (இல்லை (அச்சிட்டது == இன்மை)) எனில் {
+        (இல்லை (அச்சிட்டது == கூட்டு.மொத்தம்)) எனில் { திரும்பு விடை_பிழை(422, "பட்டியல் மொத்தம் பொருந்தவில்லை; கணக்கிட்டது " & கூட்டு.மொத்தம் & "  (the bill total does not match; computed " & கூட்டு.மொத்தம் & " paise)"); }
+    }
+
+    ஆண்டு = atiqqaLam_நிதியாண்டு(இன்று_நாள், நி.fiscal_start_month);
+    ரசீது_எண் = kaLam_அடுத்த_எண்(குத்தகை, நிறுவனம், "goods_receipt", ஆண்டு);
+    (தவறா(ரசீது_எண்)) எனில் { திரும்பு விடை_பிழை(500, "எண் தொடர் இல்லை: goods_receipt  (no number series)"); }
+    பட்டியல்_எண் = kaLam_அடுத்த_எண்(குத்தகை, நிறுவனம், "vendor_bill", ஆண்டு);
+    (தவறா(பட்டியல்_எண்)) எனில் { திரும்பு விடை_பிழை(500, "எண் தொடர் இல்லை: vendor_bill  (no number series)"); }
+
+    எழுதியது = கொ_எழுது(குத்தகை, நிறுவனம், பயனர்["user_id"], இன்று_நாள், கி[0].warehouse_id, மதிப்பு(ரசீது_எண்), மதிப்பு(பட்டியல்_எண்), கோரல், விவரங்கள், கூட்டு, கோரல்["vendor_id"], கணக்குகள்);
+    (தவறா(எழுதியது)) எனில் { திரும்பு விடை_பிழை(500, "பதிவு எழுதப்படவில்லை  (the purchase could not be recorded)"); }
+    திரும்பு { நிலைக்_குறி: 200, விடை_உடல்: { bill_id: மதிப்பு(எழுதியது).bill_id, bill_no: மதிப்பு(பட்டியல்_எண்), receipt_no: மதிப்பு(ரசீது_எண்), base: கூட்டு.அடிப்படை,
+                                              tax: கூட்டு.வரி, tax_central: கூட்டு.மத்தி, tax_state: கூட்டு.மாநிலம், tax_integrated: கூட்டு.ஒருங்கு, total: கூட்டு.மொத்தம்,
+                                              lines: மதிப்பு(எழுதியது).lines } };
+}
+
+// கொள்முதல்_உருவாக்கு(பயனர், கோரல்) — one transaction: COMMIT only on a 200, ROLLBACK on any refusal
+செயல் கொள்முதல்_உருவாக்கு(பயனர், கோரல்) {
+    kaLam_பரிவர்த்தனை_தொடங்கு(பயனர்["tenant_id"], பயனர்["company_id"]);
+    விடை = கொ_செய்(பயனர், கோரல்);
+    (விடை.நிலைக்_குறி == 200) எனில் { kaLam_முடி(); } இன்றேல் { kaLam_திரும்பு(); }
+    திரும்பு விடை;
+}

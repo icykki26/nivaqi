@@ -109,6 +109,17 @@ kaLam_பரிவர்த்தனை_தொடங்கு(1, 1);
 ஓட்டம் = சமம்(ஓட்டம், முறை_தவறு.நிலைக்_குறி, 400, "an unknown payment method");
 தள்ளுபடி = விற்_செய்(பயனர், { lines: [{ product_id: பொருள்1, quantity: 1, discount_pct: 150 }] });
 ஓட்டம் = சமம்(ஓட்டம், தள்ளுபடி.நிலைக்_குறி, 422, "a discount over 100 percent is refused");
+// __a request can put any JSON in any field; none of these may stop the program__
+ஓட்டம் = சமம்(ஓட்டம், விற்_செய்(பயனர், [1, 2]).நிலைக்_குறி, 400, "a request that is a list is refused");
+ஓட்டம் = சமம்(ஓட்டம், விற்_செய்(பயனர், { lines: "x" }).நிலைக்_குறி, 400, "lines that are text are refused");
+ஓட்டம் = சமம்(ஓட்டம், விற்_செய்(பயனர், { lines: [5] }).நிலைக்_குறி, 400, "a line that is not an object is refused");
+ஓட்டம் = சமம்(ஓட்டம், விற்_செய்(பயனர், { lines: [{ product_id: பொருள்1, quantity: "abc" }] }).நிலைக்_குறி, 400, "a text quantity is refused, not computed on");
+ஓட்டம் = சமம்(ஓட்டம், விற்_செய்(பயனர், { lines: [{ product_id: "1", quantity: 1 }] }).நிலைக்_குறி, 400, "a text product id is refused");
+ஓட்டம் = சமம்(ஓட்டம், விற்_செய்(பயனர், { lines: [{ product_id: பொருள்1, quantity: 1, discount_pct: "10" }] }).நிலைக்_குறி, 400, "a text discount is refused");
+ஓட்டம் = சமம்(ஓட்டம், விற்_செய்(பயனர், { lines: [{ product_id: பொருள்1, quantity: 1 }], idempotency_key: 7 }).நிலைக்_குறி, 400, "a numeric idempotency key is refused");
+ஓட்டம் = சமம்(ஓட்டம், விற்_செய்(பயனர், { lines: [{ product_id: பொருள்1, quantity: 1 }], customer_id: "x" }).நிலைக்_குறி, 400, "a text customer id is refused");
+ஓட்டம் = சமம்(ஓட்டம், விற்_செய்(பயனர், { lines: [{ product_id: பொருள்2, quantity: 1 }], prescription: { doctor_name: "D", doctor_reg_no: "R", patient_name: "P", issued_on: "garbage", product_ids: [பொருள்2] } }).நிலைக்_குறி, 400, "a prescription date that is not a date is refused");
+ஓட்டம் = சமம்(ஓட்டம், விற்_செய்(பயனர், { lines: [{ product_id: பொருள்2, quantity: 1 }], prescription: { doctor_name: 5, doctor_reg_no: "R", patient_name: "P", issued_on: இன்று_நாள், product_ids: [பொருள்2] } }).நிலைக்_குறி, 400, "a prescription doctor that is not text is refused");
 ஓட்டம் = சமம்(ஓட்டம், எண்ணு("SELECT count(*) AS n FROM sales_invoice", []), முன்_மொத்தம், "no refusal wrote an invoice");
 ஓட்டம் = சமம்(ஓட்டம், எண்ணு("SELECT count(*) AS n FROM stock_move", []), முன்_நகர்வு, "or a stock move");
 ஓட்டம் = சமம்(ஓட்டம், எண்ணு("SELECT count(*) AS n FROM journal", []), முன்_பதிவு, "or a journal");

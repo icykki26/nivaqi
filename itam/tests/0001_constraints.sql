@@ -102,6 +102,22 @@ SELECT pg_temp.expect_fail('a retried request (same idempotency key) cannot sell
 SELECT pg_temp.expect_fail('an unknown invoice status is refused',
   $$UPDATE sales_invoice SET status = 'maybe'$$);
 
+-- Returns and purchase figures (migration 0005) -----------------------------------------------------------------------
+SELECT pg_temp.expect_ok('a sales return with its key is accepted',
+  $$INSERT INTO sales_return (tenant_id, company_id, doc_no, returned_on, invoice_id, reason, refund, round_off, idempotency_key) SELECT 1,1,'SR-T1','2026-12-13',invoice_id,'test',100,0,'rk-1' FROM sales_invoice WHERE doc_no='SI-T1'$$);
+SELECT pg_temp.expect_fail('a retried sales return (same idempotency key) cannot return twice',
+  $$INSERT INTO sales_return (tenant_id, company_id, doc_no, returned_on, invoice_id, reason, refund, round_off, idempotency_key) SELECT 1,1,'SR-T2','2026-12-13',invoice_id,'test',100,0,'rk-1' FROM sales_invoice WHERE doc_no='SI-T1'$$);
+SELECT pg_temp.expect_fail('a sales return without a refund figure is refused',
+  $$INSERT INTO sales_return (tenant_id, company_id, doc_no, returned_on, invoice_id, reason, round_off) SELECT 1,1,'SR-T3','2026-12-13',invoice_id,'test',0 FROM sales_invoice WHERE doc_no='SI-T1'$$);
+SELECT pg_temp.expect_fail('a return line of zero units is refused',
+  $$INSERT INTO sales_return_line (return_id, batch_id, product_id, quantity, payable, base, tax, cost) SELECT r.return_id, b.batch_id, b.product_id, 0, 0, 0, 0, 0 FROM sales_return r, batch b WHERE r.doc_no='SR-T1' AND b.lot_no='L1'$$);
+SELECT pg_temp.expect_ok('a return line is accepted',
+  $$INSERT INTO sales_return_line (return_id, batch_id, product_id, quantity, payable, base, tax, cost) SELECT r.return_id, b.batch_id, b.product_id, 1, 100, 90, 10, 50 FROM sales_return r, batch b WHERE r.doc_no='SR-T1' AND b.lot_no='L1'$$);
+SELECT pg_temp.expect_fail('one batch cannot appear twice in one return',
+  $$INSERT INTO sales_return_line (return_id, batch_id, product_id, quantity, payable, base, tax, cost) SELECT r.return_id, b.batch_id, b.product_id, 1, 100, 90, 10, 50 FROM sales_return r, batch b WHERE r.doc_no='SR-T1' AND b.lot_no='L1'$$);
+SELECT pg_temp.expect_fail('a goods receipt line without its stored figures is refused',
+  $$INSERT INTO goods_receipt_line (receipt_id, batch_id, quantity, rate) SELECT 1, 1, 1, 1$$);
+
 -- Partners -----------------------------------------------------------------------------------------------------------
 SELECT pg_temp.expect_fail('archiving a partner without a reason is refused',
   $$INSERT INTO partner (tenant_id, company_id, name, kind, archived) VALUES (1,1,'X','customer',TRUE)$$);

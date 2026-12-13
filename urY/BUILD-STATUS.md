@@ -44,13 +44,22 @@ Portable PostgreSQL at `D:/src/_tools/postgres-16.16`, started on port 54329.
 - Real HTTP: the server was started with `etamil --server` against a throwaway database and sent requests with `curl`: no token 401, bad token 401, sale 200 with its number, replay 200, too much stock 409, bad JSON 400.
 - Found by running: a Tamil `பிழை` field in error bodies and Tamil keys inside `picks` broke decision 0016 and the client's `error` field; both are now ASCII. The prescription was passed to the rule with the wrong field names; it is now mapped.
 
+## Purchase and returns (added 2026-12-13)
+
+Three routes join the sale: `POST /api/v1/purchases/bills`, `/api/v1/sales/returns`, `/api/v1/purchases/returns` (modules `vaNikam_koLmutal.qmz`, `vaNikam_tiruppam.qmz`; `vaNikam_vaZi.qmz` authorises and dispatches). Migration `itam/0005_returns.sql` adds return lines and stored receipt figures.
+
+- `karuvi/koLmutal_tiruppam_pg_cOqaZY.qmz`: **133 of 133** against PostgreSQL. A purchase with free units, the same lot joining its batch, across-state IGST, some thirty refusals (bad types, dates, vendors, licences, rates, totals) that write nothing, a sale then three returns that add up to the sale to the paisa (including cost, which does not divide evenly), refunds by cash and UPI, goods back to the vendor limited to what is on the shelf, three one-unit returns that give back exactly the tax paid, and a trial balance and stock account that agree after all of it.
+- Real HTTP (`etamil --server` and `curl`, a throwaway database): bill, duplicate bill 409, sale, sales return, purchase return, bad body 400, no token 401. Stock 110 - 20 + 5 - 10 = 85 and the books balanced.
+- The new library functions (`atiqqaLam_நாள்_சரியா`, `atiqqaLam_முழு_எண்ணா`, `atiqqaLam_உரையா`, `atiqqaLam_எண்ணா`, `vaNikam_வரி_சேர்`, `vaNikam_கொள்முதல்_வரி`, `vaNikam_கொள்முதல்_கூட்டு`, `vaNikam_விகிதப்_பங்கு`) have suites (atiqqaLam 58, vaNikam 46) on branch `feat/nivaqi-libs`, uncommitted.
+- Found by running: eTamil stops the WHOLE program on a date it cannot read (`'garbage' is not a date`) or on arithmetic over the wrong type, so a request could crash the server. Every request field is now type-checked and every date validated before use, in the sale as well. A token that is signed but lacks a claim is refused (401).
+
 ## Written, syntax-checked only, NOT run
 
 - `mukappu/`: Next.js sources; dependencies not installed, not type-checked, not built.
 
 ## Not built
 
-Purchase, returns, accounting and report routes; sign-in; split tender, credit sales and sales returns; a permission check on the sale route; the `/stock/expiring`
+Purchase orders, accounting and report routes; sign-in; payments to vendors; split tender, credit sales and sales returns; a permission check on the sale route; the `/stock/expiring`
 route; `uqavi/` examples; CI; Playwright; the nUlakam README table rows. See `OPEN-QUESTIONS.md` Q21-Q28.
 
 ## Findings worth knowing

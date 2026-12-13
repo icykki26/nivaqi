@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Isha Maruff and Esan Maruff
-// __vaNikam/vaNikam_cEvY.qmz — routes: the retail sale. Only the route blocks live here (a test cannot import them under --vm).__
-// விற்பனை வழிகள்
+// __vaNikam/vaNikam_cEvY.qmz — routes: sales, purchases and returns. Only the route blocks live here (a test cannot import them under --vm).__
+// விற்பனை, கொள்முதல், திருப்ப வழிகள்
 //
-// __POST /api/v1/sales/invoices — a counter sale. A handler may only: read the request, authorise, call the module, shape the reply.__
-// __Everything else is in vaNikam_viRpanY.qmz (tested against PostgreSQL: karuvi/viRpanY_pg_cOqaZY.qmz).__
+// __POST /api/v1/sales/invoices, /api/v1/purchases/bills, /api/v1/sales/returns, /api/v1/purchases/returns.__
+// __A route may only open the connection, call வழி_கையாள் and send the reply. The work is in vaNikam_vaZi.qmz and the modules it calls__
+// __(viRpanY, koLmutal, tiruppam), each tested against PostgreSQL by a suite in karuvi/.__
 // __Exercised over real HTTP by hand (etamil --server, curl) against a throwaway database; there is no automated HTTP test yet.__
 
-இறக்கு "nUlakam/vativam/jEcAZ.qmz";
 இறக்கு "../atiqqaLam/atiqqaLam_kaLam.qmz";
-இறக்கு "vaNikam_viRpanY.qmz";
+இறக்கு "vaNikam_vaZi.qmz";
 
 வழி பெறு, "/healthz" {
     பதில் 200, ஜேசான்_ஆக்கு({ status: "ok" });
@@ -17,15 +17,24 @@
 
 வழி பதி, "/api/v1/sales/invoices" {
     கள = kaLam_இணை();
-    அ = அங்கீகாரம்(புலம்_அல்லது(headers, "authorization", ""));
-    (தவறா(அ)) எனில் {
-        பதில் தவறு_மதிப்பு(அ).நிலைக்_குறி, ஜேசான்_ஆக்கு(தவறு_மதிப்பு(அ).விடை_உடல்);
-    } இன்றேல் {
-        உ = ஜேசான்_படி(request_body);
-        (தவறா(உ)) எனில் { பதில் 400, ஜேசான்_ஆக்கு({ error: "செல்லாத ஜேசான்  (invalid JSON)" }); }
-        இன்றேல் {
-            விடை = விற்பனை_உருவாக்கு(மதிப்பு(அ), மதிப்பு(உ));
-            பதில் விடை.நிலைக்_குறி, ஜேசான்_ஆக்கு(விடை.விடை_உடல்);
-        }
-    }
+    விடை = வழி_கையாள்(புலம்_அல்லது(headers, "authorization", ""), request_body, "sale");
+    பதில் விடை.நிலைக்_குறி, ஜேசான்_ஆக்கு(விடை.விடை_உடல்);
+}
+
+வழி பதி, "/api/v1/purchases/bills" {
+    கள = kaLam_இணை();
+    விடை = வழி_கையாள்(புலம்_அல்லது(headers, "authorization", ""), request_body, "purchase_bill");
+    பதில் விடை.நிலைக்_குறி, ஜேசான்_ஆக்கு(விடை.விடை_உடல்);
+}
+
+வழி பதி, "/api/v1/sales/returns" {
+    கள = kaLam_இணை();
+    விடை = வழி_கையாள்(புலம்_அல்லது(headers, "authorization", ""), request_body, "sales_return");
+    பதில் விடை.நிலைக்_குறி, ஜேசான்_ஆக்கு(விடை.விடை_உடல்);
+}
+
+வழி பதி, "/api/v1/purchases/returns" {
+    கள = kaLam_இணை();
+    விடை = வழி_கையாள்(புலம்_அல்லது(headers, "authorization", ""), request_body, "purchase_return");
+    பதில் விடை.நிலைக்_குறி, ஜேசான்_ஆக்கு(விடை.விடை_உடல்);
 }
