@@ -60,13 +60,13 @@ function NewBill() {
       <Card title={t("வரிசைகள்", "Batches received")} flush className="" actions={<button className="btn sm" onClick={() => setRows([...rows, blank()])}><Icon name="plus" size={14} />{t("வரி சேர்", "Add row")}</button>}>
         <div className="tablewrap"><table><thead><tr><th>{t("பொருள்", "Product")}</th><th>{t("தொகுதி எண்", "Batch no.")}</th><th>{t("காலாவதி", "Expiry")}</th><th className="num">{t("எண்ணிக்கை", "Qty")}</th><th className="num">{t("இலவசம்", "Free")}</th><th className="num">{t("விலை (₹/அலகு)", "Rate ₹/unit")}</th><th className="num">MRP ₹</th><th /></tr></thead>
           <tbody>{rows.map((r, i) => <tr key={i}>
-            <td style={{ minWidth: 220 }}><select value={r.product_id} onChange={(e) => pick(i, e.target.value)}><option value="">—</option>{(products.data?.rows ?? []).map((p) => <option key={p.product_id} value={p.product_id}>{p.name}</option>)}</select></td>
-            <td><input value={r.lot_no} onChange={(e) => set(i, "lot_no", e.target.value)} style={{ minWidth: 110 }} /></td>
-            <td><input type="date" value={r.expiry_on} onChange={(e) => set(i, "expiry_on", e.target.value)} /></td>
-            <td className="num"><input className="inline" inputMode="numeric" value={r.quantity} onChange={(e) => set(i, "quantity", e.target.value)} /></td>
-            <td className="num"><input className="inline" inputMode="numeric" value={r.free_quantity} onChange={(e) => set(i, "free_quantity", e.target.value)} /></td>
-            <td className="num"><input className="inline" inputMode="decimal" value={r.rate} onChange={(e) => set(i, "rate", e.target.value)} /></td>
-            <td className="num"><input className="inline" inputMode="decimal" value={r.mrp} onChange={(e) => set(i, "mrp", e.target.value)} /></td>
+            <td style={{ minWidth: 220 }}><select aria-label={t("பொருள்", "Product")} value={r.product_id} onChange={(e) => pick(i, e.target.value)}><option value="">—</option>{(products.data?.rows ?? []).map((p) => <option key={p.product_id} value={p.product_id}>{p.name}</option>)}</select></td>
+            <td><input aria-label={t("தொகுதி எண்", "Batch no.")} value={r.lot_no} onChange={(e) => set(i, "lot_no", e.target.value)} style={{ minWidth: 110 }} /></td>
+            <td><input aria-label={t("காலாவதி", "Expiry")} type="date" value={r.expiry_on} onChange={(e) => set(i, "expiry_on", e.target.value)} /></td>
+            <td className="num"><input aria-label={t("எண்ணிக்கை", "Qty")} className="inline" inputMode="numeric" value={r.quantity} onChange={(e) => set(i, "quantity", e.target.value)} /></td>
+            <td className="num"><input aria-label={t("இலவசம்", "Free")} className="inline" inputMode="numeric" value={r.free_quantity} onChange={(e) => set(i, "free_quantity", e.target.value)} /></td>
+            <td className="num"><input aria-label={t("விலை", "Rate")} className="inline" inputMode="decimal" value={r.rate} onChange={(e) => set(i, "rate", e.target.value)} /></td>
+            <td className="num"><input aria-label="MRP" className="inline" inputMode="decimal" value={r.mrp} onChange={(e) => set(i, "mrp", e.target.value)} /></td>
             <td>{rows.length > 1 && <button className="btn ghost sm" onClick={() => setRows(rows.filter((_, j) => j !== i))} aria-label="remove"><Icon name="trash" size={16} /></button>}</td></tr>)}</tbody></table></div>
       </Card>
       {error && <div style={{ marginTop: "1rem" }}><Alert>{error}</Alert></div>}

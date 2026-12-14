@@ -14,6 +14,8 @@
 இறக்கு "vaNikam_qiruppam.qmz";
 இறக்கு "vaNikam_aRikkY.qmz";
 இறக்கு "vaNikam_marunqakam.qmz";
+இறக்கு "vaNikam_payaZar.qmz";
+இறக்கு "vaNikam_cattam.qmz";
 
 // __urimY_vakY(வகை_) — the permission a route kind needs; "" when any signed-in user may call it__
 செயல் urimY_vakY(vakY_) {
@@ -26,6 +28,12 @@
     (vakY_ == "journal_create") எனில் { திரும்பு "kaNakku.paqivu"; }
     (vakY_ == "carakku_nIkkam") எனில் { திரும்பு "carakku.mARRu"; }
     (vakY_ == "vendor_payment") எனில் { திரும்பு "celuqqal.uruvAkku"; }
+    // __"@" is any signed-in user: changing your OWN password needs no permission__
+    (vakY_ == "password_change") எனில் { திரும்பு "@"; }
+    (vakY_ == "user_create" அல்லது vakY_ == "user_update") எனில் { திரும்பு "payaZar.mARRu"; }
+    (vakY_ == "users" அல்லது vakY_ == "roles") எனில் { திரும்பு "payaZar.pati"; }
+    (vakY_ == "tax_rate_create" அல்லது vakY_ == "tax_rate_verify" அல்லது vakY_ == "schedule_create" அல்லது vakY_ == "schedule_verify") எனில் { திரும்பு "cattam.mARRu"; }
+    (vakY_ == "tax_rates") எனில் { திரும்பு "cattam.pati"; }
     (vakY_ == "kAlAvaqiyAkum" அல்லது vakY_ == "carakku_maqippItu" அல்லது vakY_ == "batches" அல்லது vakY_ == "units") எனில் { திரும்பு "carakku.pati"; }
     (vakY_ == "cOqaZY_iruppu" அல்லது vakY_ == "varumAZam_kURRu" அல்லது vakY_ == "iruppu_qAL" அல்லது vakY_ == "dashboard") எனில் { திரும்பு "aRikkY.pati"; }
     (vakY_ == "attavaNY_paqivEtu" அல்லது vakY_ == "substitutes" அல்லது vakY_ == "schedules" அல்லது vakY_ == "prescriptions") எனில் { திரும்பு "marunqakam.pati"; }
@@ -55,6 +63,13 @@
     (vakY_ == "journal_create") எனில் { vitY = nAtkuRippu_uruvAkku(payaZar, kOral); }
     (vakY_ == "carakku_nIkkam") எனில் { vitY = carakku_nIkku_cey(payaZar, kOral); }
     (vakY_ == "vendor_payment") எனில் { vitY = celuqqal_cey(payaZar, kOral); }
+    (vakY_ == "password_change") எனில் { vitY = katavuccol_mARRu(payaZar, kOral); }
+    (vakY_ == "user_create") எனில் { vitY = payaZar_uruvAkku(payaZar, kOral); }
+    (vakY_ == "user_update") எனில் { vitY = payaZar_mARRu(payaZar, kOral); }
+    (vakY_ == "tax_rate_create") எனில் { vitY = vari_uruvAkku(payaZar, kOral); }
+    (vakY_ == "tax_rate_verify") எனில் { vitY = vari_caripArkku(payaZar, kOral); }
+    (vakY_ == "schedule_create") எனில் { vitY = attavaNY_uruvAkku(payaZar, kOral); }
+    (vakY_ == "schedule_verify") எனில் { vitY = attavaNY_caripArkku(payaZar, kOral); }
     (vitY.nilYk_kuRi < 300) எனில் { kaLam_muti(); } இன்றேல் { kaLam_qirumpu(); }
     திரும்பு vitY;
 }
@@ -78,7 +93,7 @@
     (தவறா(a)) எனில் { திரும்பு தவறு_மதிப்பு(a); }
     urimY_ = urimY_vakY(vakY_);
     (urimY_ == "") எனில் { திரும்பு vitY_pizY(500, "தெரியாத வழி  (unknown route)"); }
-    (இல்லை urimY_uNtA(மதிப்பு(a), urimY_)) எனில் { திரும்பு vitY_pizY(403, "அனுமதி இல்லை  (you are not permitted to do this)"); }
+    (இல்லை (urimY_ == "@" அல்லது urimY_uNtA(மதிப்பு(a), urimY_))) எனில் { திரும்பு vitY_pizY(403, "அனுமதி இல்லை  (you are not permitted to do this)"); }
     u = ஜேசான்_படி(utal_urY);
     (தவறா(u)) எனில் { திரும்பு vitY_pizY(400, "செல்லாத ஜேசான்  (invalid JSON)"); }
     kY_ = ezuqu_kYyALi(மதிப்பு(a), மதிப்பு(u), vakY_);
@@ -114,6 +129,9 @@
     (vakY_ == "substitutes") எனில் { திரும்பு mARRu_pattiyal(payaZar, viZA); }
     (vakY_ == "schedules") எனில் { திரும்பு attavaNY_pattiyal(payaZar, viZA); }
     (vakY_ == "prescriptions") எனில் { திரும்பு marunquccIttu_pattiyal(payaZar, viZA); }
+    (vakY_ == "users") எனில் { திரும்பு payaZar_pattiyal(payaZar, viZA); }
+    (vakY_ == "roles") எனில் { திரும்பு pAqqiram_pattiyal(payaZar, viZA); }
+    (vakY_ == "tax_rates") எனில் { திரும்பு vari_pattiyal(payaZar, viZA); }
     திரும்பு இன்மை;
 }
 

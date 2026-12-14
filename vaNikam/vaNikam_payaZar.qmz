@@ -1,0 +1,124 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Isha Maruff and Esan Maruff
+// __பயனர் — the people who may sign in: change your own password, list users and roles, add a user, switch one off, reset a password, change a role__
+//
+// __Rules kept here: a password is at least 10 characters and is never the login; it is stored only as a bcrypt hash and never written to the audit trail;__
+// __the last active user who may do everything cannot be switched off, demoted, or be the one who does it to themselves; a wrong "current password" is refused (and rate-limited__
+// __in front of the API). Who may do what is decided by the permission the route names (payaZar.pati, payaZar.mARRu).__
+
+இறக்கு "../atiqqaLam/atiqqaLam_kaLam.qmz";
+இறக்கு "vaNikam_viRpaZY.qmz";
+
+// __katavuccol_cariyA(katavuccol_, uLnuzYvu_) — "" when the password is acceptable, else the reason__
+செயல் katavuccol_cariyA(katavuccol_, uLnuzYvu_) {
+    (இல்லை atiqqaLam_urYyA(katavuccol_)) எனில் { திரும்பு "கடவுச்சொல் உரை  (the password must be text)"; }
+    (நீளம்(katavuccol_) < 10) எனில் { திரும்பு "கடவுச்சொல் குறைந்தது 10 எழுத்துகள்  (the password needs at least 10 characters)"; }
+    (நீளம்(katavuccol_) > 200) எனில் { திரும்பு "கடவுச்சொல் மிக நீளம்  (the password is too long)"; }
+    (katavuccol_ == uLnuzYvu_) எனில் { திரும்பு "கடவுச்சொல் உள்நுழைவு பெயராக இருக்கக்கூடாது  (the password cannot be the login)"; }
+    திரும்பு "";
+}
+
+// __katavuccol_mARRu(பயனர், கோரல்) — POST /api/v1/auth/password {qaRpOqYya_katavuccol, puqiya_katavuccol}: the signed-in user changes their own password__
+செயல் katavuccol_mARRu(payaZar, kOral) {
+    (இல்லை (வகை(kOral) == "a record")) எனில் { திரும்பு vitY_pizY(400, "கோரிக்கை ஒரு பதிவாக இருக்க வேண்டும்  (the request must be an object)"); }
+    paZaiya_ = புலம்_அல்லது(kOral, "qaRpOqYya_katavuccol", இன்மை);
+    puqiya_ = புலம்_அல்லது(kOral, "puqiya_katavuccol", இன்மை);
+    (இல்லை atiqqaLam_urYyA(paZaiya_)) எனில் { திரும்பு vitY_pizY(400, "தற்போதைய கடவுச்சொல் உரை  (the current password must be text)"); }
+    தளம்_வினா "SELECT \"uLnuzYvu\", \"katavuccol_curukkam\", (\"pUttiya_until\" IS NOT NULL AND \"pUttiya_until\" > now()) AS \"pUttiya\" FROM \"payaZpAttup_payaZar\" WHERE \"payaZar_kuRi\" = $1 AND \"kuqqakY_kuRi\" = $2 AND \"niRuvaZam_kuRi\" = $3", [payaZar["payaZar_kuRi"], payaZar["kuqqakY_kuRi"], payaZar["niRuvaZam_kuRi"]], pa_;
+    (நீளம்(pa_) == 0) எனில் { திரும்பு vitY_pizY(404, "பயனர் இல்லை  (no such user)"); }
+    (pa_[0].pUttiya) எனில் { திரும்பு vitY_pizY(423, "கணக்கு சிறிது நேரம் பூட்டப்பட்டுள்ளது  (the account is locked for a while)"); }
+    kAraNam_ = katavuccol_cariyA(puqiya_, pa_[0].uLnuzYvu);
+    (இல்லை (kAraNam_ == "")) எனில் { திரும்பு vitY_pizY(422, kAraNam_); }
+    // __a wrong current password is refused here; guessing it is slowed by the rate limit in front of /auth/* (mukappu/parimARRam.mjs), because this request must roll back and so cannot keep a count__
+    (இல்லை கடவுச்சொல்_சரியா(paZaiya_, pa_[0].katavuccol_curukkam)) எனில் { திரும்பு vitY_pizY(403, "தற்போதைய கடவுச்சொல் தவறு  (the current password is wrong)"); }
+    தளம்_செய் "UPDATE \"payaZpAttup_payaZar\" SET \"katavuccol_curukkam\" = $1, \"qOlvi_muyaRcikaL\" = 0, \"pUttiya_until\" = NULL WHERE \"payaZar_kuRi\" = $2", [கடவுச்சொல்_மறை(puqiya_), payaZar["payaZar_kuRi"]];
+    kaLam_qaNikkY(payaZar["kuqqakY_kuRi"], payaZar["niRuvaZam_kuRi"], payaZar["payaZar_kuRi"], "password_change", "payaZpAttup_payaZar", payaZar["payaZar_kuRi"], {});
+    திரும்பு { nilYk_kuRi: 200, vitY_utal: { mARRiyaqu: மெய் } };
+}
+
+// __payaZar_pattiyal(பயனர், வினா) — GET /api/v1/users: everyone in this tenant and company, with their roles__
+செயல் payaZar_pattiyal(payaZar, viZA) {
+    தளம்_வினா "SELECT u.\"payaZar_kuRi\", u.\"uLnuzYvu\", u.\"kAtci_peyar\", u.\"iyakkam\", (u.\"pUttiya_until\" IS NOT NULL AND u.\"pUttiya_until\" > now()) AS \"pUttiya\", COALESCE(string_agg(r.\"peyar\", ', ' ORDER BY r.\"peyar\"), '') AS \"pAqqirawkaL\" FROM \"payaZpAttup_payaZar\" u LEFT JOIN \"payaZar_pAqqiram\" ur ON ur.\"payaZar_kuRi\" = u.\"payaZar_kuRi\" LEFT JOIN \"pAqqiram\" r ON r.\"pAqqiram_kuRi\" = ur.\"pAqqiram_kuRi\" WHERE u.\"kuqqakY_kuRi\" = $1 AND u.\"niRuvaZam_kuRi\" = $2 GROUP BY u.\"payaZar_kuRi\" ORDER BY u.\"uLnuzYvu\"", [payaZar["kuqqakY_kuRi"], payaZar["niRuvaZam_kuRi"]], va_;
+    திரும்பு { nilYk_kuRi: 200, vitY_utal: { nirYkaL: va_ } };
+}
+
+// __pAqqiram_pattiyal(பயனர், வினா) — GET /api/v1/roles: the roles of this tenant and the permissions each holds__
+செயல் pAqqiram_pattiyal(payaZar, viZA) {
+    தளம்_வினா "SELECT r.\"pAqqiram_kuRi\", r.\"peyar\", COALESCE(string_agg(p.\"urimY\", ', ' ORDER BY p.\"urimY\"), '') AS \"urimYkaL\" FROM \"pAqqiram\" r LEFT JOIN \"pAqqiram_urimY\" p ON p.\"pAqqiram_kuRi\" = r.\"pAqqiram_kuRi\" WHERE r.\"kuqqakY_kuRi\" = $1 GROUP BY r.\"pAqqiram_kuRi\" ORDER BY r.\"peyar\"", [payaZar["kuqqakY_kuRi"]], va_;
+    திரும்பு { nilYk_kuRi: 200, vitY_utal: { nirYkaL: va_ } };
+}
+
+// __pAqqiram_kuRi_peRu(பயனர், பெயர்) — the id of a role of this tenant, or இன்மை__
+செயல் pAqqiram_kuRi_peRu(payaZar, peyar_) {
+    தளம்_வினா "SELECT \"pAqqiram_kuRi\" FROM \"pAqqiram\" WHERE \"kuqqakY_kuRi\" = $1 AND \"peyar\" = $2", [payaZar["kuqqakY_kuRi"], peyar_], pa_;
+    (நீளம்(pa_) == 0) எனில் { திரும்பு இன்மை; }
+    திரும்பு pa_[0].pAqqiram_kuRi;
+}
+
+// __payaZar_uruvAkku(பயனர், கோரல்) — POST /api/v1/users {uLnuzYvu, kAtci_peyar, katavuccol, pAqqiram}: a new user with one role__
+செயல் payaZar_uruvAkku(payaZar, kOral) {
+    (இல்லை (வகை(kOral) == "a record")) எனில் { திரும்பு vitY_pizY(400, "கோரிக்கை ஒரு பதிவாக இருக்க வேண்டும்  (the request must be an object)"); }
+    ஒவ்வொரு pulam_ இல் ["uLnuzYvu", "kAtci_peyar", "katavuccol", "pAqqiram"] {
+        (இல்லை atiqqaLam_urYyA(புலம்_அல்லது(kOral, pulam_, இன்மை))) எனில் { திரும்பு vitY_pizY(400, pulam_ & " உரை  (" & pulam_ & " must be text)"); }
+    }
+    uLnuzYvu_ = kOral["uLnuzYvu"];
+    (நீளம்(uLnuzYvu_) < 3 அல்லது நீளம்(uLnuzYvu_) > 100 அல்லது நீளம்(kOral["kAtci_peyar"]) < 1 அல்லது நீளம்(kOral["kAtci_peyar"]) > 200) எனில் { திரும்பு vitY_pizY(400, "உள்நுழைவு பெயர் 3-100, பெயர் 1-200 எழுத்துகள்  (login 3 to 100 characters, name 1 to 200)"); }
+    kAraNam_ = katavuccol_cariyA(kOral["katavuccol"], uLnuzYvu_);
+    (இல்லை (kAraNam_ == "")) எனில் { திரும்பு vitY_pizY(422, kAraNam_); }
+    pAqqiram_ = pAqqiram_kuRi_peRu(payaZar, kOral["pAqqiram"]);
+    (pAqqiram_ == இன்மை) எனில் { திரும்பு vitY_pizY(422, "அப்படிப்பட்ட பாத்திரம் இல்லை  (no such role)"); }
+    தளம்_வினா "SELECT 1 AS n FROM \"payaZpAttup_payaZar\" WHERE \"kuqqakY_kuRi\" = $1 AND \"uLnuzYvu\" = $2", [payaZar["kuqqakY_kuRi"], uLnuzYvu_], iru_;
+    (நீளம்(iru_) > 0) எனில் { திரும்பு vitY_pizY(409, "இந்த உள்நுழைவு பெயர் ஏற்கனவே உள்ளது  (this login already exists)"); }
+    தளம்_வினா "INSERT INTO \"payaZpAttup_payaZar\" (\"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"uLnuzYvu\", \"kAtci_peyar\", \"katavuccol_curukkam\") VALUES ($1, $2, $3, $4, $5) RETURNING \"payaZar_kuRi\"", [payaZar["kuqqakY_kuRi"], payaZar["niRuvaZam_kuRi"], uLnuzYvu_, kOral["kAtci_peyar"], கடவுச்சொல்_மறை(kOral["katavuccol"])], pu_;
+    தளம்_செய் "INSERT INTO \"payaZar_pAqqiram\" (\"payaZar_kuRi\", \"pAqqiram_kuRi\") VALUES ($1, $2)", [pu_[0].payaZar_kuRi, pAqqiram_];
+    kaLam_qaNikkY(payaZar["kuqqakY_kuRi"], payaZar["niRuvaZam_kuRi"], payaZar["payaZar_kuRi"], "user_create", "payaZpAttup_payaZar", pu_[0].payaZar_kuRi, { uLnuzYvu: uLnuzYvu_, pAqqiram: kOral["pAqqiram"] });
+    திரும்பு { nilYk_kuRi: 201, vitY_utal: { payaZar_kuRi: pu_[0].payaZar_kuRi, uLnuzYvu: uLnuzYvu_ } };
+}
+
+// __nirvAki_maRRavarkaL(பயனர், இலக்கு) — how many OTHER active users hold "*" in this tenant: 0 means the target is the last one__
+செயல் nirvAki_maRRavarkaL(payaZar, ilakku_) {
+    தளம்_வினா "SELECT COUNT(DISTINCT u.\"payaZar_kuRi\")::bigint AS n FROM \"payaZpAttup_payaZar\" u JOIN \"payaZar_pAqqiram\" ur ON ur.\"payaZar_kuRi\" = u.\"payaZar_kuRi\" JOIN \"pAqqiram_urimY\" p ON p.\"pAqqiram_kuRi\" = ur.\"pAqqiram_kuRi\" WHERE u.\"kuqqakY_kuRi\" = $1 AND u.\"iyakkam\" AND p.\"urimY\" = '*' AND u.\"payaZar_kuRi\" <> $2", [payaZar["kuqqakY_kuRi"], ilakku_], e_;
+    திரும்பு e_[0].n;
+}
+
+// __payaZar_mARRu(பயனர், கோரல்) — POST /api/v1/users/update {payaZar_kuRi, and any of iyakkam (true/false), pAqqiram (a role name), katavuccol (a new password)}__
+செயல் payaZar_mARRu(payaZar, kOral) {
+    (இல்லை (வகை(kOral) == "a record")) எனில் { திரும்பு vitY_pizY(400, "கோரிக்கை ஒரு பதிவாக இருக்க வேண்டும்  (the request must be an object)"); }
+    ilakku_ = புலம்_அல்லது(kOral, "payaZar_kuRi", இன்மை);
+    (இல்லை atiqqaLam_muzu_eNNA(ilakku_)) எனில் { திரும்பு vitY_pizY(400, "payaZar_kuRi முழு எண்  (payaZar_kuRi must be a whole number)"); }
+    தளம்_வினா "SELECT \"uLnuzYvu\", \"iyakkam\" FROM \"payaZpAttup_payaZar\" WHERE \"payaZar_kuRi\" = $1 AND \"kuqqakY_kuRi\" = $2 AND \"niRuvaZam_kuRi\" = $3", [ilakku_, payaZar["kuqqakY_kuRi"], payaZar["niRuvaZam_kuRi"]], pa_;
+    (நீளம்(pa_) == 0) எனில் { திரும்பு vitY_pizY(404, "பயனர் இல்லை  (no such user)"); }
+    iyakkam_ = புலம்_அல்லது(kOral, "iyakkam", இன்மை);
+    pAqqiram_ = புலம்_அல்லது(kOral, "pAqqiram", இன்மை);
+    katavuccol_ = புலம்_அல்லது(kOral, "katavuccol", இன்மை);
+    (iyakkam_ == இன்மை மற்றும் pAqqiram_ == இன்மை மற்றும் katavuccol_ == இன்மை) எனில் { திரும்பு vitY_pizY(400, "மாற்ற ஒன்றும் இல்லை  (nothing to change)"); }
+    (இல்லை (iyakkam_ == இன்மை)) எனில் { (இல்லை (வகை(iyakkam_) == "a boolean")) எனில் { திரும்பு vitY_pizY(400, "iyakkam மெய் அல்லது பொய்  (iyakkam must be true or false)"); } }
+    (இல்லை (pAqqiram_ == இன்மை)) எனில் { (இல்லை atiqqaLam_urYyA(pAqqiram_)) எனில் { திரும்பு vitY_pizY(400, "pAqqiram உரை  (pAqqiram must be text)"); } }
+    (இல்லை (katavuccol_ == இன்மை)) எனில் {
+        kAraNam_ = katavuccol_cariyA(katavuccol_, pa_[0].uLnuzYvu);
+        (இல்லை (kAraNam_ == "")) எனில் { திரும்பு vitY_pizY(422, kAraNam_); }
+    }
+    // __the last user who may do everything is not switched off, demoted, or locked out; nobody switches themselves off__
+    (iyakkam_ == பொய்) எனில் {
+        (ilakku_ == payaZar["payaZar_kuRi"]) எனில் { திரும்பு vitY_pizY(409, "உங்களையே முடக்க முடியாது  (you cannot switch yourself off)"); }
+    }
+    pAqqiram_kuRi_ = இன்மை;
+    (இல்லை (pAqqiram_ == இன்மை)) எனில் {
+        pAqqiram_kuRi_ = pAqqiram_kuRi_peRu(payaZar, pAqqiram_);
+        (pAqqiram_kuRi_ == இன்மை) எனில் { திரும்பு vitY_pizY(422, "அப்படிப்பட்ட பாத்திரம் இல்லை  (no such role)"); }
+    }
+    (iyakkam_ == பொய் அல்லது இல்லை (pAqqiram_ == இன்மை)) எனில் {
+        (nirvAki_maRRavarkaL(payaZar, ilakku_) == 0) எனில் {
+            தளம்_வினா "SELECT 1 AS n FROM \"payaZar_pAqqiram\" ur JOIN \"pAqqiram_urimY\" p ON p.\"pAqqiram_kuRi\" = ur.\"pAqqiram_kuRi\" WHERE ur.\"payaZar_kuRi\" = $1 AND p.\"urimY\" = '*'", [ilakku_], nI_;
+            (நீளம்(nI_) > 0) எனில் { திரும்பு vitY_pizY(409, "எல்லா உரிமையும் உள்ள கடைசிப் பயனரை மாற்ற முடியாது  (the last user who may do everything cannot be switched off or demoted)"); }
+        }
+    }
+    (இல்லை (iyakkam_ == இன்மை)) எனில் { தளம்_செய் "UPDATE \"payaZpAttup_payaZar\" SET \"iyakkam\" = $1::text::boolean WHERE \"payaZar_kuRi\" = $2", [iyakkam_, ilakku_]; }
+    (இல்லை (pAqqiram_kuRi_ == இன்மை)) எனில் {
+        தளம்_செய் "DELETE FROM \"payaZar_pAqqiram\" WHERE \"payaZar_kuRi\" = $1", [ilakku_];
+        தளம்_செய் "INSERT INTO \"payaZar_pAqqiram\" (\"payaZar_kuRi\", \"pAqqiram_kuRi\") VALUES ($1, $2)", [ilakku_, pAqqiram_kuRi_];
+    }
+    (இல்லை (katavuccol_ == இன்மை)) எனில் { தளம்_செய் "UPDATE \"payaZpAttup_payaZar\" SET \"katavuccol_curukkam\" = $1, \"qOlvi_muyaRcikaL\" = 0, \"pUttiya_until\" = NULL WHERE \"payaZar_kuRi\" = $2", [கடவுச்சொல்_மறை(katavuccol_), ilakku_]; }
+    kaLam_qaNikkY(payaZar["kuqqakY_kuRi"], payaZar["niRuvaZam_kuRi"], payaZar["payaZar_kuRi"], "user_update", "payaZpAttup_payaZar", ilakku_, { iyakkam: iyakkam_, pAqqiram: pAqqiram_, katavuccol_mARRam: இல்லை (katavuccol_ == இன்மை) });
+    திரும்பு { nilYk_kuRi: 200, vitY_utal: { payaZar_kuRi: ilakku_, mARRiyaqu: மெய் } };
+}

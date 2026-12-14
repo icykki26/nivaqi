@@ -20,6 +20,19 @@ and several short-dated batches), the eTamil API and the Next.js front end at ht
 - The front end has not been through a screen-reader pass or tested on a phone-sized screen beyond the responsive layout.
 - Nothing from the rename and the MVP work is committed or pushed in either repository.
 
+## Production readiness (2026-12-14)
+
+What was found missing after the MVP ran, and what was done (details in `urY/DEPLOY.md`, `OPEN-QUESTIONS.md` Q52 and Q55-Q62, decision 0022):
+
+- **Done:** production mode and first-run set-up with no demo data and no demo secrets; backup and restore; authorisation re-read from the database on every
+  request (a switched-off user stops at once); change your own password, user and role management with a last-administrator guard; tax rates and drug
+  schedules entered by the owner with a source and a verified flag, and a dashboard warning until all are verified; a new fiscal year's document series
+  starts by itself; the web server is a proper front door (headers, rate limit, size limit, timeout, log); a skip link, field labels and visible focus,
+  checked at a phone width; `npm test` (10 end-to-end checks) and 226 checks in the route suite.
+- **Corrected:** Q52 had claimed a demo date override reached HTTP. It does not; only the loader and the tests pass one.
+- **Not done, and not something the program can do for the owner:** the real tax rates and drug schedules; TLS, host and database hardening; an
+  independent security review; a load test (Q61); a screen-reader pass; credit sales and credit limits (Q62); GST returns.
+
 The sections below are the earlier history and are kept as written.
 
 ## Built and verified (run with eTamil 2.0.1)

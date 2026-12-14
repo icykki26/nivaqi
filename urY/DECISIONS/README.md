@@ -73,3 +73,4 @@ what it costs. Record what was rejected — a decision whose alternatives are no
 written down gets made again. When one is superseded, mark it so and link
 forward rather than editing it.
 - [0021](0021-ezuqqu-names-and-edge-translation.md) — every name is ezuqqu; the front end translates at the edge
+- [0022](0022-authorise-from-the-database.md) — the token says who; the database says what they may do

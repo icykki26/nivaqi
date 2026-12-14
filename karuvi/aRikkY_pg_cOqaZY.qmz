@@ -23,6 +23,12 @@
 Ottam = cOqaZY_qotakkam("PostgreSQL — reports");
 kaLam_iNY();
 payaZar = { kuqqakY_kuRi: 1, niRuvaZam_kuRi: 1, payaZar_kuRi: 1 };
+// __the token now only says WHO: the user and the permissions are read from the database, so the suite needs a real user 1 who may do everything__
+தளம்_செய் "INSERT INTO \"payaZpAttup_payaZar\" (\"payaZar_kuRi\", \"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"uLnuzYvu\", \"kAtci_peyar\", \"katavuccol_curukkam\") OVERRIDING SYSTEM VALUE VALUES (1, 1, 1, 'cOqaZY-nirvAki', 'Test admin', 'x') ON CONFLICT DO NOTHING", [];
+தளம்_வினா "SELECT setval(pg_get_serial_sequence('\"payaZpAttup_payaZar\"', 'payaZar_kuRi'), (SELECT MAX(\"payaZar_kuRi\") FROM \"payaZpAttup_payaZar\"))::bigint AS n", [], cOqaZY_vari_;
+தளம்_செய் "INSERT INTO \"pAqqiram\" (\"kuqqakY_kuRi\", \"peyar\") VALUES (1, 'cOqaZY-ellAm') ON CONFLICT DO NOTHING", [];
+தளம்_செய் "INSERT INTO \"pAqqiram_urimY\" SELECT \"pAqqiram_kuRi\", '*' FROM \"pAqqiram\" WHERE \"kuqqakY_kuRi\" = 1 AND \"peyar\" = 'cOqaZY-ellAm' ON CONFLICT DO NOTHING", [];
+தளம்_செய் "INSERT INTO \"payaZar_pAqqiram\" SELECT 1, \"pAqqiram_kuRi\" FROM \"pAqqiram\" WHERE \"kuqqakY_kuRi\" = 1 AND \"peyar\" = 'cOqaZY-ellAm' ON CONFLICT DO NOTHING", [];
 nalla_cIttu = சீட்டு_ஆக்கு(ஜேசான்_ஆக்கு({ kuqqakY_kuRi: 1, niRuvaZam_kuRi: 1, payaZar_kuRi: 1, urimYkaL: ["*"] }), 600);
 kuRY_cIttu = சீட்டு_ஆக்கு(ஜேசான்_ஆக்கு({ kuqqakY_kuRi: 1, niRuvaZam_kuRi: 1 }), 600);
 iZRu_nAL = இன்று();

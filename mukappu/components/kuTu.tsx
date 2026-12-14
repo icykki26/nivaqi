@@ -28,6 +28,7 @@ const GROUPS: Group[] = [
     { href: "/kaNakkiyal/", ta: "கணக்குகள்", en: "Ledger & journal", icon: "book", perm: P.ledgerRead },
     { href: "/aRikkYkaL/", ta: "அறிக்கைகள்", en: "Reports", icon: "chart", perm: P.reportRead }] },
   { ta: "பங்காளிகள்", en: "Partners", items: [{ href: "/pawkALikaL/", ta: "வாடிக்கையாளர் / விற்பனையாளர்", en: "Customers & vendors", icon: "users", perm: P.partnerRead }] },
+  { ta: "அமைப்பு", en: "Settings", items: [{ href: "/amaippu/", ta: "பயனர், வரி, கடவுச்சொல்", en: "Users, tax rates, password", icon: "shield" }] },
 ];
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -41,6 +42,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href.replace(/\/$/, "")) && !(href === "/viRpaZY/" && path.startsWith("/viRpaZY/pattiyal")) && !(href === "/koLmuqal/" && path.startsWith("/koLmuqal/puqiyaqu")));
   return (
     <div className="shell">
+      <a href="#main" className="skip">{t("உள்ளடக்கத்துக்குச் செல்", "Skip to content")}</a>
       <aside className={`side ${open ? "open" : ""}`}>
         <div className="brand"><span className="logo"><Icon name="pill" size={22} /></span><div><b>nivaqi</b><small>{t("மருந்தக நிர்வாகம்", "Pharmacy ERP")}</small></div></div>
         {GROUPS.map((g) => {
@@ -60,7 +62,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <div className="seg"><button className={lang === "ta" ? "on" : ""} onClick={() => setLang("ta")}>தமிழ்</button><button className={lang === "en" ? "on" : ""} onClick={() => setLang("en")}>English</button></div>
           <button className="btn sm" onClick={logout}><Icon name="out" size={16} />{t("வெளியேறு", "Sign out")}</button>
         </header>
-        <main className="content">{children}</main>
+        <main id="main" className="content">{children}</main>
       </div>
     </div>
   );

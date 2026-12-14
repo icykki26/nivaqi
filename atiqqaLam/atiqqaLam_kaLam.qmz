@@ -45,8 +45,15 @@
 செயல் kaLam_atuqqa_eN(kuqqakY, niRuvaZam, AvaNa_vakY, niqiyANtu) {
     தளம்_வினா "SELECT \"muZZottu\", \"atuqqa_peRumaqi\" FROM \"AvaNaq_qotar\" WHERE \"kuqqakY_kuRi\" = $1 AND \"niRuvaZam_kuRi\" = $2 AND \"AvaNam_vakYmY\" = $3 AND \"niqi_ANtu\" = $4 FOR UPDATE",
               [kuqqakY, niRuvaZam, AvaNa_vakY, niqiyANtu], varicY_;
+    // __a new fiscal year starts its own series from 1, with the prefix the document type already uses: nobody has to remember to add a row on 1 April.__
+    // __a document type that has never had a series is still refused: the numbers are never invented from nothing.__
     (நீளம்(varicY_) == 0) எனில் {
-        திரும்பு தவறு("எண் தொடர் அமைக்கப்படவில்லை: " & AvaNa_vakY & "  (no number series set up)");
+        தளம்_வினா "SELECT \"muZZottu\" FROM \"AvaNaq_qotar\" WHERE \"kuqqakY_kuRi\" = $1 AND \"niRuvaZam_kuRi\" = $2 AND \"AvaNam_vakYmY\" = $3 ORDER BY \"niqi_ANtu\" DESC LIMIT 1", [kuqqakY, niRuvaZam, AvaNa_vakY], muqaR_;
+        (நீளம்(muqaR_) == 0) எனில் {
+            திரும்பு தவறு("எண் தொடர் அமைக்கப்படவில்லை: " & AvaNa_vakY & "  (no number series set up)");
+        }
+        தளம்_செய் "INSERT INTO \"AvaNaq_qotar\" (\"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"AvaNam_vakYmY\", \"niqi_ANtu\", \"muZZottu\") VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING", [kuqqakY, niRuvaZam, AvaNa_vakY, niqiyANtu, muqaR_[0].muZZottu];
+        தளம்_வினா "SELECT \"muZZottu\", \"atuqqa_peRumaqi\" FROM \"AvaNaq_qotar\" WHERE \"kuqqakY_kuRi\" = $1 AND \"niRuvaZam_kuRi\" = $2 AND \"AvaNam_vakYmY\" = $3 AND \"niqi_ANtu\" = $4 FOR UPDATE", [kuqqakY, niRuvaZam, AvaNa_vakY, niqiyANtu], varicY_;
     }
     eN_vari = varicY_[0];
     தளம்_செய் "UPDATE \"AvaNaq_qotar\" SET \"atuqqa_peRumaqi\" = \"atuqqa_peRumaqi\" + 1 WHERE \"kuqqakY_kuRi\" = $1 AND \"niRuvaZam_kuRi\" = $2 AND \"AvaNam_vakYmY\" = $3 AND \"niqi_ANtu\" = $4",

@@ -11,6 +11,7 @@ import { niceDate, num, rupees } from "../lib/paNam";
 import { useAuth } from "../lib/uLnuzaivu";
 
 type Dash = {
+  unverified: { rates: number; schedules: number; rates_total: number };
   today: string; sales_today: { payable: number; count: number }; month_sales: { payable: number; count: number };
   stock_value: { on_hand: number; value: number }; payable_outstanding: number; expired_value: { value: number; batches: number }; expiring_soon: { value: number; batches: number };
   low_stock: { product_id: number; sku: string; name: string; on_hand: number; reorder_level: number }[];
@@ -28,6 +29,11 @@ function Dashboard() {
   return (
     <Page title={t("முகப்பு", "Dashboard")} subtitle={t(`இன்று ${niceDate(data.today)}`, `Today is ${niceDate(data.today)}`)}
       actions={can("viRpaZY.uruvAkku") && <Link className="btn primary" href="/viRpaZY/">{t("புதிய விற்பனை", "New sale")}</Link>}>
+      {can("cattam.pati") && (data.unverified.rates_total === 0 || data.unverified.rates > 0 || data.unverified.schedules > 0) && (
+        <div style={{ marginBottom: "1rem" }}><Alert tone="warn">
+          {data.unverified.rates_total === 0 ? t("வரி வீதங்கள் எதுவும் உள்ளிடப்படவில்லை — விற்பனைக்கு முன் சேர்க்கவும். ", "No tax rates have been entered: add them before selling. ") : ""}
+          {data.unverified.rates + data.unverified.schedules > 0 ? t(`${data.unverified.rates} வரி வீதங்களும் ${data.unverified.schedules} மருந்து அட்டவணைகளும் இன்னும் சரிபார்க்கப்படவில்லை. `, `${data.unverified.rates} tax rates and ${data.unverified.schedules} drug schedules are not verified yet. `) : ""}
+          <Link href="/amaippu/?tab=law">{t("அமைப்பில் பார்க்க →", "Open Settings →")}</Link></Alert></div>)}
       <div className="grid g4">
         <Stat icon="rupee" label={t("இன்றைய விற்பனை", "Sales today")} value={rupees(data.sales_today.payable)} hint={t(`${num(data.sales_today.count)} விலைப்பட்டியல்கள்`, `${num(data.sales_today.count)} invoices`)} />
         <Stat icon="chart" tone="info" label={t("இந்த மாத விற்பனை", "Sales this month")} value={rupees(data.month_sales.payable)} hint={t(`${num(data.month_sales.count)} விலைப்பட்டியல்கள்`, `${num(data.month_sales.count)} invoices`)} />

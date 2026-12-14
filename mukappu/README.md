@@ -18,6 +18,7 @@ names and the API's ezuqqu names (decision 0021).
 | Pharmacy | `/marunqakam/` | schedule register, prescriptions, substitutes, schedules |
 | Accounting | `/kaNakkiyal/`, `/aRikkYkaL/` | chart of accounts, journal, statements, manual entry, P&L, balance sheet, trial balance |
 | Masters | `/paNtam/`, `/pawkALikaL/` | products and customers/vendors |
+| Settings | `/amaippu/` | change your password; users and roles; tax rates and drug schedules with their sources and a verified flag |
 
 The menu shows only what the signed-in user's permissions allow; the server decides anyway.
 
@@ -30,5 +31,5 @@ powershell -File tODakku.ps1
 ```
 
 Alone: `npm install`, `npm run build`, then `node parimARRam.mjs 3000 8100`, which serves `out/` and passes `/api` on to
-the eTamil API on port 8100. The sale total shown before billing is an estimate from MRP; the server's figure is on the
+the eTamil API on port 8100. `npm test` runs the end-to-end checks through the web server against a running demo (it writes to the demo database; reload with `tODakku.ps1 -Reset`). A real installation is set up as `urY/DEPLOY.md` describes. The sale total shown before billing is an estimate from MRP; the server's figure is on the
 invoice.

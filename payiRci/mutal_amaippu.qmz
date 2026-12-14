@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Isha Maruff and Esan Maruff
+// __முதல் அமைப்பு — first-run set-up of a REAL installation: names the company and creates the first administrator. Nothing else is created.__
+//
+// __Run once, on a database that has the migrations (itam/) and the base seed (payiRci/0001_mAqiri.sql: roles, chart of accounts, settings, number series)__
+// __and NO users. Everything comes from the environment, so no password is ever written in a file or typed on a command line that keeps history:__
+// __  NIVAQI_DB, NIVAQI_COMPANY, NIVAQI_STATE_CODE (two digits), NIVAQI_ADMIN_LOGIN, NIVAQI_ADMIN_NAME, NIVAQI_ADMIN_PASSWORD (at least 10 characters)__
+// __There is no demo data here: no products, no people, and NO tax rates and NO drug schedules. Those are statutory and are entered by the owner on the__
+// __Pharmacy and Accounting screens, and flagged as verified only when someone has checked them against the law.__
+
+இறக்கு "../vaNikam/vaNikam_payaZar.qmz";
+இறக்கு "../atiqqaLam/atiqqaLam_kaLam.qmz";
+
+kaLam_iNY();
+niRuvaZap_peyar = cUzal("NIVAQI_COMPANY", "");
+mAnilam = cUzal("NIVAQI_STATE_CODE", "");
+nirvAki_uLnuzYvu = cUzal("NIVAQI_ADMIN_LOGIN", "");
+nirvAki_peyar = cUzal("NIVAQI_ADMIN_NAME", "");
+nirvAki_katavuccol = cUzal("NIVAQI_ADMIN_PASSWORD", "");
+
+செயல் nirkku(ceyqi) { அச்சு "✗ " & ceyqi; வெளியேறு(1); }
+
+(நீளம்(niRuvaZap_peyar) < 2 அல்லது நீளம்(niRuvaZap_peyar) > 200) எனில் { nirkku("NIVAQI_COMPANY: 2 to 200 characters"); }
+(நீளம்(mAnilam) != 2) எனில் { nirkku("NIVAQI_STATE_CODE: the two-digit state code of the company"); }
+(நீளம்(nirvAki_uLnuzYvu) < 3 அல்லது நீளம்(nirvAki_uLnuzYvu) > 100) எனில் { nirkku("NIVAQI_ADMIN_LOGIN: 3 to 100 characters"); }
+(நீளம்(nirvAki_peyar) < 1 அல்லது நீளம்(nirvAki_peyar) > 200) எனில் { nirkku("NIVAQI_ADMIN_NAME: 1 to 200 characters"); }
+kAraNam = katavuccol_cariyA(nirvAki_katavuccol, nirvAki_uLnuzYvu);
+(இல்லை (kAraNam == "")) எனில் { nirkku("NIVAQI_ADMIN_PASSWORD: " & kAraNam); }
+
+தளம்_வினா "SELECT count(*) AS n FROM \"payaZpAttup_payaZar\"", [], iru;
+(iru[0].n > 0) எனில் { nirkku("this database already has users; first-run set-up runs only once"); }
+தளம்_வினா "SELECT \"pAqqiram_kuRi\" FROM \"pAqqiram\" WHERE \"kuqqakY_kuRi\" = 1 AND \"peyar\" = 'nirvAki'", [], pa;
+(நீளம்(pa) == 0) எனில் { nirkku("the base seed (payiRci/0001_mAqiri.sql) has not been applied"); }
+
+தளம்_செய் "UPDATE \"kuqqakY\" SET \"peyar\" = $1 WHERE \"kuqqakY_kuRi\" = 1", [niRuvaZap_peyar];
+தளம்_செய் "UPDATE \"niRuvaZam\" SET \"peyar\" = $1, \"mAnilam_kuRiccol\" = $2 WHERE \"niRuvaZam_kuRi\" = 1", [niRuvaZap_peyar, mAnilam];
+தளம்_வினா "INSERT INTO \"payaZpAttup_payaZar\" (\"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"uLnuzYvu\", \"kAtci_peyar\", \"katavuccol_curukkam\") VALUES (1, 1, $1, $2, $3) RETURNING \"payaZar_kuRi\"", [nirvAki_uLnuzYvu, nirvAki_peyar, கடவுச்சொல்_மறை(nirvAki_katavuccol)], pu;
+தளம்_செய் "INSERT INTO \"payaZar_pAqqiram\" (\"payaZar_kuRi\", \"pAqqiram_kuRi\") VALUES ($1, $2)", [pu[0].payaZar_kuRi, pa[0].pAqqiram_kuRi];
+அச்சு "✓ " & niRuvaZap_peyar & ": the first administrator '" & nirvAki_uLnuzYvu & "' is created. Sign in, then enter the tax rates and drug schedules.";

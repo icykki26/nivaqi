@@ -26,7 +26,9 @@ Ottam = camam(Ottam, ca[0].c, "1", "and the company");
 // __the series for 2026-27 comes from the demo seed (payiRci), so no row is inserted here__
 Ottam = camam(Ottam, மதிப்பு(kaLam_atuqqa_eN(1, 1, "viRpaZY_vilYppattiyal", "2026-27")), "SI/2026-27/000001", "the first number");
 Ottam = camam(Ottam, மதிப்பு(kaLam_atuqqa_eN(1, 1, "viRpaZY_vilYppattiyal", "2026-27")), "SI/2026-27/000002", "the second follows with no gap");
-Ottam = uRuqicey(Ottam, தவறா(kaLam_atuqqa_eN(1, 1, "viRpaZY_vilYppattiyal", "2099-00")), "a series that does not exist is refused");
+Ottam = camam(Ottam, மதிப்பு(kaLam_atuqqa_eN(1, 1, "viRpaZY_vilYppattiyal", "2099-00")), "SI/2099-00/000001", "a new fiscal year starts its own series from 1, with the same prefix");
+Ottam = camam(Ottam, மதிப்பு(kaLam_atuqqa_eN(1, 1, "viRpaZY_vilYppattiyal", "2099-00")), "SI/2099-00/000002", "and goes on without a gap");
+Ottam = uRuqicey(Ottam, தவறா(kaLam_atuqqa_eN(1, 1, "no_such_document", "2026-27")), "a document type that never had a series is refused");
 
 // __--- audit ----------------------------------------------------------------------------------------------------------__
 kaLam_qaNikkY(1, 1, 1, "create", "viRpaZY_vilYppattiyal", 1, { a: 1 });

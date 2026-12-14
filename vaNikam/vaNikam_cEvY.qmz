@@ -4,7 +4,7 @@
 //
 // __A route may only open the connection, call வழி_கையாள் (a write) or வழி_படி (a read) and send the reply. The work is in vaNikam_vazi.qmz and the modules it__
 // __calls, each tested against PostgreSQL by a suite in karuvi/. A path parameter is merged into the query record so a handler sees one record.__
-// __Exercised over real HTTP by hand (etamil --server, curl) against a throwaway database; there is no automated HTTP test yet.__
+// __Exercised over real HTTP by mukappu/test/muzuvatum.test.mjs against a running stack (the same calls the screens make).__
 
 இறக்கு "../atiqqaLam/atiqqaLam_kaLam.qmz";
 இறக்கு "vaNikam_vazi.qmz";
@@ -229,3 +229,62 @@
     பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
 }
 
+வழி பதி, "/api/v1/auth/password" {
+    kaLa = kaLam_iNY();
+    vitY = vazi_kYyAL(புலம்_அல்லது(headers, "authorization", ""), request_body, "password_change");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
+}
+
+வழி பதி, "/api/v1/users" {
+    kaLa = kaLam_iNY();
+    vitY = vazi_kYyAL(புலம்_அல்லது(headers, "authorization", ""), request_body, "user_create");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
+}
+
+வழி பதி, "/api/v1/users/update" {
+    kaLa = kaLam_iNY();
+    vitY = vazi_kYyAL(புலம்_அல்லது(headers, "authorization", ""), request_body, "user_update");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
+}
+
+வழி பெறு, "/api/v1/users" {
+    kaL = kaLam_iNY();
+    vitY = vazi_pati(புலம்_அல்லது(headers, "authorization", ""), query_params, "users");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
+}
+
+வழி பெறு, "/api/v1/roles" {
+    kaL = kaLam_iNY();
+    vitY = vazi_pati(புலம்_அல்லது(headers, "authorization", ""), query_params, "roles");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
+}
+
+வழி பதி, "/api/v1/tax-rates" {
+    kaLa = kaLam_iNY();
+    vitY = vazi_kYyAL(புலம்_அல்லது(headers, "authorization", ""), request_body, "tax_rate_create");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
+}
+
+வழி பதி, "/api/v1/tax-rates/verify" {
+    kaLa = kaLam_iNY();
+    vitY = vazi_kYyAL(புலம்_அல்லது(headers, "authorization", ""), request_body, "tax_rate_verify");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
+}
+
+வழி பதி, "/api/v1/schedules" {
+    kaLa = kaLam_iNY();
+    vitY = vazi_kYyAL(புலம்_அல்லது(headers, "authorization", ""), request_body, "schedule_create");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
+}
+
+வழி பதி, "/api/v1/schedules/verify" {
+    kaLa = kaLam_iNY();
+    vitY = vazi_kYyAL(புலம்_அல்லது(headers, "authorization", ""), request_body, "schedule_verify");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
+}
+
+வழி பெறு, "/api/v1/tax-rates" {
+    kaL = kaLam_iNY();
+    vitY = vazi_pati(புலம்_அல்லது(headers, "authorization", ""), query_params, "tax_rates");
+    பதில் vitY.nilYk_kuRi, ஜேசான்_ஆக்கு(vitY.vitY_utal);
+}

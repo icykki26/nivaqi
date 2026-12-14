@@ -64,4 +64,5 @@ export const P = {
   stockRead: "carakku.pati", stockWrite: "carakku.mARRu", productRead: "paNtam.pati", productWrite: "paNtam.mARRu",
   partnerRead: "pawkALi.pati", partnerWrite: "pawkALi.mARRu", ledgerRead: "kaNakku.pati", ledgerPost: "kaNakku.paqivu",
   reportRead: "aRikkY.pati", pharmacyRead: "marunqakam.pati",
+  usersRead: "payaZar.pati", usersWrite: "payaZar.mARRu", lawRead: "cattam.pati", lawWrite: "cattam.mARRu",
 } as const;

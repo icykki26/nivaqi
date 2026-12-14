@@ -191,7 +191,21 @@ export const E2W: Record<string, string> = {
  "vendor_id": "viRpaZYyALar_kuRi",
  "vendor_ref": "viRpaZYyALar_kuRippu",
  "verified": "caripArkkappattaqu",
- "write_off_no": "nIkka_eN"
+ "write_off_no": "nIkka_eN",
+ "current_password": "qaRpOqYya_katavuccol",
+ "new_password": "puqiya_katavuccol",
+ "display_name": "kAtci_peyar",
+ "roles": "pAqqirawkaL",
+ "active": "iyakkam",
+ "locked": "pUttiya",
+ "role": "pAqqiram",
+ "tax_rate_id": "variqqokY_vIqam_kuRi",
+ "effective_to": "natYmuRY_varY",
+ "unverified": "caripArkkAqavY",
+ "rates": "variqqokY",
+ "schedules": "attavaNY",
+ "rates_total": "variqqokY_muzuvatum",
+ "changed": "mARRiyaqu"
 };
 
 export const W2E: Record<string, string> = {
@@ -349,7 +363,7 @@ export const W2E: Record<string, string> = {
  "nilYmY": "status",
  "carakku_maqippu": "stock_value",
  "vIriyam": "strength",
- "variqqokY": "tax",
+ "variqqokY": "rates",
  "variqqokY_maqqiya": "tax_central",
  "variqqokY_oruwkiNYnqa": "tax_integrated",
  "variqqokY_vIqam_urY": "tax_rate_text",
@@ -380,5 +394,18 @@ export const W2E: Record<string, string> = {
  "viRpaZYyALar_kuRi": "vendor_id",
  "viRpaZYyALar_kuRippu": "vendor_ref",
  "caripArkkappattaqu": "verified",
- "nIkka_eN": "write_off_no"
+ "nIkka_eN": "write_off_no",
+ "qaRpOqYya_katavuccol": "current_password",
+ "puqiya_katavuccol": "new_password",
+ "kAtci_peyar": "display_name",
+ "pAqqirawkaL": "roles",
+ "iyakkam": "active",
+ "pUttiya": "locked",
+ "pAqqiram": "role",
+ "variqqokY_vIqam_kuRi": "tax_rate_id",
+ "natYmuRY_varY": "effective_to",
+ "caripArkkAqavY": "unverified",
+ "attavaNY": "schedules",
+ "variqqokY_muzuvatum": "rates_total",
+ "mARRiyaqu": "changed"
 };

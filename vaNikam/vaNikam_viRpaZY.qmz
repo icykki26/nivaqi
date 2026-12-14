@@ -40,7 +40,17 @@
     ஒவ்வொரு peyar_ இல் ["kuqqakY_kuRi", "niRuvaZam_kuRi", "payaZar_kuRi"] {
         (இல்லை atiqqaLam_muzu_eNNA(புலம்_அல்லது(மதிப்பு(patiqqaqu), peyar_, இன்மை))) எனில் { திரும்பு தவறு(vitY_pizY(401, "சீட்டில் " & peyar_ & " இல்லை  (the token lacks " & peyar_ & ")")); }
     }
-    திரும்பு சரி(மதிப்பு(patiqqaqu));
+    // __the token only says WHO; whether that user may still sign in, and what they may do, is read from the database on every request,__
+    // __so a disabled user or a changed role takes effect at once and not when the token runs out.__
+    தளம்_வினா "SELECT \"iyakkam\" FROM \"payaZpAttup_payaZar\" WHERE \"payaZar_kuRi\" = $1 AND \"kuqqakY_kuRi\" = $2 AND \"niRuvaZam_kuRi\" = $3", [மதிப்பு(patiqqaqu)["payaZar_kuRi"], மதிப்பு(patiqqaqu)["kuqqakY_kuRi"], மதிப்பு(patiqqaqu)["niRuvaZam_kuRi"]], iyakkam_;
+    (நீளம்(iyakkam_) == 0) எனில் { திரும்பு தவறு(vitY_pizY(401, "பயனர் இல்லை  (no such user)")); }
+    (இல்லை iyakkam_[0].iyakkam) எனில் { திரும்பு தவறு(vitY_pizY(401, "கணக்கு முடக்கப்பட்டுள்ளது  (this account is disabled)")); }
+    தளம்_வினா "SELECT DISTINCT rp.\"urimY\" FROM \"pAqqiram_urimY\" rp JOIN \"payaZar_pAqqiram\" ur ON ur.\"pAqqiram_kuRi\" = rp.\"pAqqiram_kuRi\" WHERE ur.\"payaZar_kuRi\" = $1 ORDER BY rp.\"urimY\"", [மதிப்பு(patiqqaqu)["payaZar_kuRi"]], urimY_vari_;
+    payaZar_ = மதிப்பு(patiqqaqu);
+    urimYkaL_pattiyal = [];
+    ஒவ்வொரு oru_urimY இல் urimY_vari_ { urimYkaL_pattiyal = இணை(urimYkaL_pattiyal, oru_urimY.urimY); }
+    payaZar_["urimYkaL"] = urimYkaL_pattiyal;
+    திரும்பு சரி(payaZar_);
 }
 
 // __── request ────────────────────────────────────────────────────────────────__

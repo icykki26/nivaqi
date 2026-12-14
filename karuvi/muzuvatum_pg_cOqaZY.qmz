@@ -293,6 +293,75 @@ Ottam = camam(Ottam, நீளம்(cIttukaL.vitY_utal.nirYkaL), 1, "the prescr
 Ottam = camam(Ottam, cIttukaL.vitY_utal.nirYkaL[0].vilYppattiyalkaL, viR2.vitY_utal.AvaNa_eN, "with the invoice it went with");
 Ottam = camam(Ottam, cIttukaL.vitY_utal.nirYkaL[0].uruppatikaL, "Test scheduled", "and the drug it covered");
 
+// __--- 9. users and passwords: change your own, add, switch off, reset, change a role; and the token is only WHO ------------------------------------------__
+ashaPayaZar = { kuqqakY_kuRi: 1, niRuvaZam_kuRi: 1, payaZar_kuRi: u1[0].payaZar_kuRi, urimYkaL: ["viRpaZY.uruvAkku"] };
+Ottam = camam(Ottam, katavuccol_mARRu(ashaPayaZar, { qaRpOqYya_katavuccol: "wrong", puqiya_katavuccol: "a-long-new-password" }).nilYk_kuRi, 403, "a wrong current password is refused");
+Ottam = camam(Ottam, katavuccol_mARRu(ashaPayaZar, { qaRpOqYya_katavuccol: katavuccol, puqiya_katavuccol: "short" }).nilYk_kuRi, 422, "a new password under 10 characters is refused");
+Ottam = camam(Ottam, katavuccol_mARRu(ashaPayaZar, { qaRpOqYya_katavuccol: katavuccol, puqiya_katavuccol: "asha" }).nilYk_kuRi, 422, "and so is one that is just the login");
+Ottam = camam(Ottam, katavuccol_mARRu(ashaPayaZar, { qaRpOqYya_katavuccol: 5, puqiya_katavuccol: "a-long-new-password" }).nilYk_kuRi, 400, "a current password that is not text is refused");
+Ottam = camam(Ottam, katavuccol_mARRu(ashaPayaZar, { qaRpOqYya_katavuccol: katavuccol, puqiya_katavuccol: "a-long-new-password" }).nilYk_kuRi, 200, "the right current password changes it");
+Ottam = camam(Ottam, nuzYvu_cey({ uLnuzYvu: "asha", katavuccol: katavuccol }).nilYk_kuRi, 401, "the old password no longer signs in");
+Ottam = camam(Ottam, nuzYvu_cey({ uLnuzYvu: "asha", katavuccol: "a-long-new-password" }).nilYk_kuRi, 200, "the new one does");
+Ottam = camam(Ottam, eNNu("SELECT count(*) AS n FROM \"qaNikkY_varalARu\" WHERE \"ceyaRpAtu\" = 'password_change' AND \"piZ_jEcAZ\"::text LIKE '%long-new%'", []), 0, "and no password is ever written to the audit trail");
+
+Ottam = camam(Ottam, payaZar_uruvAkku(nirvAki, { uLnuzYvu: "newuser", kAtci_peyar: "New User", katavuccol: "short", pAqqiram: "marunqALar" }).nilYk_kuRi, 422, "a new user with a short password is refused");
+Ottam = camam(Ottam, payaZar_uruvAkku(nirvAki, { uLnuzYvu: "newuser", kAtci_peyar: "New User", katavuccol: "a-long-password-1", pAqqiram: "no-such-role" }).nilYk_kuRi, 422, "or with a role that does not exist");
+Ottam = camam(Ottam, payaZar_uruvAkku(nirvAki, { uLnuzYvu: "newuser", kAtci_peyar: 5, katavuccol: "a-long-password-1", pAqqiram: "marunqALar" }).nilYk_kuRi, 400, "or with a name that is not text");
+pu = payaZar_uruvAkku(nirvAki, { uLnuzYvu: "newuser", kAtci_peyar: "New User", katavuccol: "a-long-password-1", pAqqiram: "marunqALar" });
+Ottam = camam(Ottam, pu.nilYk_kuRi, 201, "a user is added with a role");
+Ottam = camam(Ottam, payaZar_uruvAkku(nirvAki, { uLnuzYvu: "newuser", kAtci_peyar: "Again", katavuccol: "a-long-password-1", pAqqiram: "marunqALar" }).nilYk_kuRi, 409, "the same login twice is refused");
+Ottam = camam(Ottam, nuzYvu_cey({ uLnuzYvu: "newuser", katavuccol: "a-long-password-1" }).nilYk_kuRi, 200, "the new user signs in");
+Ottam = camam(Ottam, eNNu("SELECT count(*) AS n FROM \"payaZpAttup_payaZar\" WHERE \"uLnuzYvu\" = 'newuser' AND \"katavuccol_curukkam\" = 'a-long-password-1'", []), 0, "the password is stored hashed, not as typed");
+Ottam = uRuqicey(Ottam, நீளம்(payaZar_pattiyal(nirvAki, {}).vitY_utal.nirYkaL) >= 3, "the users list shows everyone");
+Ottam = uRuqicey(Ottam, நீளம்(pAqqiram_pattiyal(nirvAki, {}).vitY_utal.nirYkaL) >= 4, "and the roles list shows the roles");
+
+puCIttu = "Bearer " & nuzYvu_cey({ uLnuzYvu: "newuser", katavuccol: "a-long-password-1" }).vitY_utal.cIttu;
+Ottam = camam(Ottam, vazi_pati(puCIttu, {}, "users").nilYk_kuRi, 403, "a pharmacist may not list users");
+Ottam = camam(Ottam, payaZar_mARRu(nirvAki, { payaZar_kuRi: pu.vitY_utal.payaZar_kuRi, pAqqiram: "kaNakkALar" }).nilYk_kuRi, 200, "an administrator changes the new user's role");
+puA = awkIkAram(puCIttu);
+Ottam = uRuqicey(Ottam, சரியா(puA) மற்றும் urimY_uNtA(மதிப்பு(puA), "kaNakku.pati") மற்றும் இல்லை urimY_uNtA(மதிப்பு(puA), "viRpaZY.uruvAkku"), "and the SAME token has the new role's permissions at once (and none of the old)");
+Ottam = camam(Ottam, payaZar_mARRu(nirvAki, { payaZar_kuRi: pu.vitY_utal.payaZar_kuRi, iyakkam: பொய் }).nilYk_kuRi, 200, "an administrator switches the user off");
+Ottam = uRuqicey(Ottam, தவறா(awkIkAram(puCIttu)), "and the token they already hold stops working at once");
+Ottam = camam(Ottam, nuzYvu_cey({ uLnuzYvu: "newuser", katavuccol: "a-long-password-1" }).nilYk_kuRi, 401, "and they cannot sign in");
+Ottam = camam(Ottam, payaZar_mARRu(nirvAki, { payaZar_kuRi: pu.vitY_utal.payaZar_kuRi, katavuccol: "a-second-long-password", iyakkam: மெய் }).nilYk_kuRi, 200, "an administrator resets the password and switches them back on");
+Ottam = camam(Ottam, nuzYvu_cey({ uLnuzYvu: "newuser", katavuccol: "a-second-long-password" }).nilYk_kuRi, 200, "the reset password works");
+Ottam = camam(Ottam, payaZar_mARRu(nirvAki, { payaZar_kuRi: pu.vitY_utal.payaZar_kuRi }).nilYk_kuRi, 400, "an update that changes nothing is refused");
+Ottam = camam(Ottam, payaZar_mARRu(nirvAki, { payaZar_kuRi: 99999999, iyakkam: பொய் }).nilYk_kuRi, 404, "an update for a user that does not exist is 404");
+Ottam = camam(Ottam, payaZar_mARRu(nirvAki, { payaZar_kuRi: "1", iyakkam: பொய் }).nilYk_kuRi, 400, "a text user id is refused");
+Ottam = camam(Ottam, payaZar_mARRu(nirvAki, { payaZar_kuRi: pu.vitY_utal.payaZar_kuRi, pAqqiram: 7 }).nilYk_kuRi, 400, "a role that is not text is refused");
+Ottam = camam(Ottam, payaZar_mARRu(nirvAki, { payaZar_kuRi: 1, iyakkam: பொய் }).nilYk_kuRi, 409, "nobody switches themselves off");
+
+// __the last administrator: make one real administrator, then try to remove them from the only seat__
+தளம்_செய் "UPDATE \"payaZpAttup_payaZar\" SET \"iyakkam\" = FALSE WHERE \"kuqqakY_kuRi\" = 1 AND \"payaZar_kuRi\" IN (SELECT ur.\"payaZar_kuRi\" FROM \"payaZar_pAqqiram\" ur JOIN \"pAqqiram_urimY\" p ON p.\"pAqqiram_kuRi\" = ur.\"pAqqiram_kuRi\" WHERE p.\"urimY\" = '*')", [];
+தளம்_வினா "INSERT INTO \"payaZpAttup_payaZar\" (\"kuqqakY_kuRi\", \"niRuvaZam_kuRi\", \"uLnuzYvu\", \"kAtci_peyar\", \"katavuccol_curukkam\") VALUES (1, 1, 'onlyboss', 'Only Boss', 'x') RETURNING \"payaZar_kuRi\"", [], ob_;
+தளம்_செய் "INSERT INTO \"payaZar_pAqqiram\" (\"payaZar_kuRi\", \"pAqqiram_kuRi\") SELECT $1, \"pAqqiram_kuRi\" FROM \"pAqqiram\" WHERE \"kuqqakY_kuRi\" = 1 AND \"peyar\" = 'nirvAki'", [ob_[0].payaZar_kuRi];
+Ottam = camam(Ottam, payaZar_mARRu(nirvAki, { payaZar_kuRi: ob_[0].payaZar_kuRi, iyakkam: பொய் }).nilYk_kuRi, 409, "the last administrator cannot be switched off");
+Ottam = camam(Ottam, payaZar_mARRu(nirvAki, { payaZar_kuRi: ob_[0].payaZar_kuRi, pAqqiram: "marunqALar" }).nilYk_kuRi, 409, "or demoted");
+
+// __--- 10. tax rates and drug schedules the owner keeps -----------------------------------------------------------------------------------------------------__
+Ottam = camam(Ottam, vari_uruvAkku(nirvAki, { eceseZ: "NEW-HSN", vIqam_urY: "abc", natYmuRY_muqal: "2026-04-01", mUlam: "notification 1", caripArkkappattaqu: பொய் }).nilYk_kuRi, 422, "a rate that is not a number is refused");
+Ottam = camam(Ottam, vari_uruvAkku(nirvAki, { eceseZ: "NEW-HSN", vIqam_urY: "120", natYmuRY_muqal: "2026-04-01", mUlam: "notification 1", caripArkkappattaqu: பொய் }).nilYk_kuRi, 422, "or above 100");
+Ottam = camam(Ottam, vari_uruvAkku(nirvAki, { eceseZ: "NEW-HSN", vIqam_urY: "12", natYmuRY_muqal: "2026-02-30", mUlam: "notification 1", caripArkkappattaqu: பொய் }).nilYk_kuRi, 400, "a date that does not exist is refused");
+Ottam = camam(Ottam, vari_uruvAkku(nirvAki, { eceseZ: "NEW-HSN", vIqam_urY: "12", natYmuRY_muqal: "2026-04-01", mUlam: "short", caripArkkappattaqu: மெய் }).nilYk_kuRi, 422, "a rate marked verified needs a real source");
+Ottam = camam(Ottam, vari_uruvAkku(nirvAki, { eceseZ: "NEW-HSN", vIqam_urY: 12, natYmuRY_muqal: "2026-04-01", mUlam: "notification 1", caripArkkappattaqu: பொய் }).nilYk_kuRi, 400, "a rate that is a number and not text is refused");
+r1 = vari_uruvAkku(nirvAki, { eceseZ: "NEW-HSN", vIqam_urY: "12", natYmuRY_muqal: "2026-04-01", mUlam: "notification 1", caripArkkappattaqu: பொய் });
+Ottam = camam(Ottam, r1.nilYk_kuRi, 201, "a rate is added, unverified");
+Ottam = camam(Ottam, vari_uruvAkku(nirvAki, { eceseZ: "NEW-HSN", vIqam_urY: "18", natYmuRY_muqal: "2026-04-01", mUlam: "notification 2", caripArkkappattaqu: பொய் }).nilYk_kuRi, 409, "a second rate starting the same day is refused");
+Ottam = camam(Ottam, vari_uruvAkku(nirvAki, { eceseZ: "NEW-HSN", vIqam_urY: "18", natYmuRY_muqal: "2026-03-01", mUlam: "notification 2", caripArkkappattaqu: பொய் }).nilYk_kuRi, 409, "or starting before one that exists");
+Ottam = camam(Ottam, vari_uruvAkku(nirvAki, { eceseZ: "NEW-HSN", vIqam_urY: "18", natYmuRY_muqal: "2026-10-01", mUlam: "notification 2", caripArkkappattaqu: பொய் }).nilYk_kuRi, 201, "a later rate is added");
+Ottam = camam(Ottam, eNNu("SELECT count(*) AS n FROM \"varivIqam\" WHERE \"eceseZ\" = 'NEW-HSN' AND \"natYmuRY_varY\" = '2026-09-30'", []), 1, "and ends the earlier one the day before");
+Ottam = camam(Ottam, vari_caripArkku(nirvAki, { variqqokY_vIqam_kuRi: r1.vitY_utal.variqqokY_vIqam_kuRi, caripArkkappattaqu: மெய், mUlam: "short" }).nilYk_kuRi, 422, "verifying without a source is refused");
+Ottam = camam(Ottam, vari_caripArkku(nirvAki, { variqqokY_vIqam_kuRi: r1.vitY_utal.variqqokY_vIqam_kuRi, caripArkkappattaqu: மெய், mUlam: "checked against notification 1 of the council" }).nilYk_kuRi, 200, "verifying with its source works");
+Ottam = camam(Ottam, vari_caripArkku(nirvAki, { variqqokY_vIqam_kuRi: 99999999, caripArkkappattaqu: மெய், mUlam: "checked against notification 1 of the council" }).nilYk_kuRi, 404, "verifying a rate that does not exist is 404");
+Ottam = uRuqicey(Ottam, நீளம்(vari_pattiyal(nirvAki, {}).vitY_utal.nirYkaL) >= 3, "the rates list shows them");
+
+Ottam = camam(Ottam, attavaNY_uruvAkku(nirvAki, { kuRiccol: "NEW-SCH", qEvYppatum_marunquccIttu: மெய், paqivEtu_qEvY: "yes", natYmuRY_muqal: "2026-04-01", mUlam: "rule 1", caripArkkappattaqu: பொய் }).nilYk_kuRi, 400, "a schedule flag that is not true or false is refused");
+Ottam = camam(Ottam, attavaNY_uruvAkku(nirvAki, { kuRiccol: "NEW-SCH", qEvYppatum_marunquccIttu: மெய், paqivEtu_qEvY: மெய், natYmuRY_muqal: "2026-04-01", mUlam: "rule 1", caripArkkappattaqu: பொய் }).nilYk_kuRi, 201, "a drug schedule is added");
+Ottam = camam(Ottam, attavaNY_uruvAkku(nirvAki, { kuRiccol: "NEW-SCH", qEvYppatum_marunquccIttu: மெய், paqivEtu_qEvY: மெய், natYmuRY_muqal: "2026-04-01", mUlam: "rule 1", caripArkkappattaqu: பொய் }).nilYk_kuRi, 409, "the same row twice is refused");
+Ottam = camam(Ottam, attavaNY_caripArkku(nirvAki, { kuRiccol: "NEW-SCH", natYmuRY_muqal: "2026-04-01", caripArkkappattaqu: மெய், mUlam: "checked against rule 1 of the schedule" }).nilYk_kuRi, 200, "and verified with its source");
+Ottam = camam(Ottam, attavaNY_caripArkku(nirvAki, { kuRiccol: "NOPE", natYmuRY_muqal: "2026-04-01", caripArkkappattaqu: மெய், mUlam: "checked against rule 1 of the schedule" }).nilYk_kuRi, 404, "verifying a row that does not exist is 404");
+Ottam = camam(Ottam, vazi_kYyAL("Bearer " & nallaqu.vitY_utal.cIttu, "{}", "tax_rate_create").nilYk_kuRi, 403, "a pharmacist may not change tax rates");
+
 kaLam_qirumpu();
 Ottam = camam(Ottam, eNNu("SELECT count(*) AS n FROM \"payaZpAttup_payaZar\" WHERE \"uLnuzYvu\" = 'asha'", []), 0, "after ROLLBACK nothing of this test was kept");
 

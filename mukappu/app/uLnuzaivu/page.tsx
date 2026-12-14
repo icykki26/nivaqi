@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Isha Maruff and Esan Maruff
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "../../lib/uLnuzaivu";
 import { useLang } from "../../lib/mozi";
 import { Alert, Field, Icon } from "../../components/kURukaL";
@@ -16,8 +16,11 @@ const DEMO = [
 export default function LoginPage() {
   const { login } = useAuth();
   const { lang, setLang, t } = useLang();
-  const [name, setName] = useState("admin");
-  const [password, setPassword] = useState("admin123");
+  const [demo, setDemo] = useState(false);
+  const [name, setName] = useState("");
+  const [password, setPassword] = useState("");
+  // the demo users and the filled-in form exist only when the server says it is a demo (NIVAQI_DEMO=1 on the web server)
+  useEffect(() => { fetch("/config.json").then((r) => r.json()).then((c) => { if (c?.demo === true) { setDemo(true); setName("admin"); setPassword("admin123"); } }).catch(() => {}); }, []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const submit = async (e?: React.FormEvent, n = name, p = password) => {
@@ -40,16 +43,18 @@ export default function LoginPage() {
       </div>
       <div className="formside"><div className="formbox">
         <div className="row"><h1>{t("உள்நுழைக", "Sign in")}</h1><div className="seg right"><button className={lang === "ta" ? "on" : ""} onClick={() => setLang("ta")}>த</button><button className={lang === "en" ? "on" : ""} onClick={() => setLang("en")}>EN</button></div></div>
-        <p className="muted">{t("டெமோ நிறுவனம்: அன்னை மெடிக்கல்ஸ்", "Demo company: Annai Medicals")}</p>
+        {demo && <p className="muted">{t("டெமோ நிறுவனம்: அன்னை மெடிக்கல்ஸ்", "Demo company: Annai Medicals")}</p>}
         <form className="col" onSubmit={submit}>
           <Field label={t("பயனர் பெயர்", "User name")}><input value={name} onChange={(e) => setName(e.target.value)} autoFocus autoComplete="username" /></Field>
           <Field label={t("கடவுச்சொல்", "Password")}><input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" /></Field>
           {error && <Alert>{error}</Alert>}
           <button className="btn primary lg block" disabled={busy}>{busy ? "…" : t("உள்நுழை", "Sign in")}</button>
         </form>
+        {demo && <>
         <h3 style={{ marginTop: "1.4rem" }}>{t("டெமோ பயனர்கள்", "Demo users")}</h3>
         <div className="demo-users">{DEMO.map((d) => <button key={d.login} onClick={() => { setName(d.login); setPassword(d.password); submit(undefined, d.login, d.password); }}>
           <b>{d.login}</b> <span className="muted small">/ {d.password}</span><div className="small muted">{lang === "ta" ? d.ta : d.en}</div></button>)}</div>
+        </>}
       </div></div>
     </div>
   );

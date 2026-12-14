@@ -1,0 +1,100 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Isha Maruff and Esan Maruff
+// __சட்டம் — the statutory tables the OWNER keeps: tax rates by product tax code, and the drug schedules. The program ships with none of them.__
+//
+// __Every row names its source (the notification or rule it was copied from) and says whether somebody has CHECKED it against that source. A row that is__
+// __marked verified must have a source of at least ten characters. A new rate for a code ends the open one the day before it starts, and a rate cannot be dated__
+// __on or before one that already exists for that code, so there is never more than one rate in force for a code on a date. Nothing here is ever deleted.__
+
+இறக்கு "../atiqqaLam/atiqqaLam_kaLam.qmz";
+இறக்கு "vaNikam_viRpaZY.qmz";
+
+// __cattam_pulam_cariyA(கோரல்) — "" when the common fields (source, verified flag, start date) are fine, else the reason__
+செயல் cattam_pulam_cariyA(kOral) {
+    mUlam_ = புலம்_அல்லது(kOral, "mUlam", இன்மை);
+    (இல்லை atiqqaLam_urYyA(mUlam_)) எனில் { திரும்பு "mUlam உரை — எந்த அறிவிப்பிலிருந்து  (mUlam must be text: the notification it comes from)"; }
+    (நீளம்(mUlam_) > 500) எனில் { திரும்பு "mUlam மிக நீளம்  (mUlam is too long)"; }
+    cari_ = புலம்_அல்லது(kOral, "caripArkkappattaqu", பொய்);
+    (இல்லை (வகை(cari_) == "a boolean")) எனில் { திரும்பு "caripArkkappattaqu மெய் அல்லது பொய்  (caripArkkappattaqu must be true or false)"; }
+    (cari_ மற்றும் நீளம்(mUlam_) < 10) எனில் { திரும்பு "உறுதிசெய்த வரிசைக்கு மூலம் தேவை (குறைந்தது 10 எழுத்துகள்)  (a verified row needs its source, at least 10 characters)"; }
+    திரும்பு "";
+}
+
+// __vari_pattiyal(பயனர், வினா) — GET /api/v1/tax-rates: every rate, newest first within a code__
+செயல் vari_pattiyal(payaZar, viZA) {
+    தளம்_வினா "SELECT \"variqqokY_vIqam_kuRi\", \"eceseZ\", \"vIqam_urY\", to_char(\"natYmuRY_muqal\", 'YYYY-MM-DD') AS \"natYmuRY_muqal\", to_char(\"natYmuRY_varY\", 'YYYY-MM-DD') AS \"natYmuRY_varY\", \"caripArkkappattaqu\", COALESCE(\"mUlam\", '') AS \"mUlam\", (SELECT count(*) FROM \"paNtam\" p WHERE p.\"kuqqakY_kuRi\" = v.\"kuqqakY_kuRi\" AND p.\"eceseZ\" = v.\"eceseZ\")::bigint AS \"paNtawkaL\" FROM \"varivIqam\" v WHERE \"kuqqakY_kuRi\" = $1 ORDER BY \"eceseZ\", \"natYmuRY_muqal\" DESC",
+              [payaZar["kuqqakY_kuRi"]], va_;
+    திரும்பு { nilYk_kuRi: 200, vitY_utal: { nirYkaL: va_ } };
+}
+
+// __vari_uruvAkku(பயனர், கோரல்) — POST /api/v1/tax-rates {eceseZ, vIqam_urY (text, e.g. "12" or "2.5"), natYmuRY_muqal, mUlam, caripArkkappattaqu}__
+செயல் vari_uruvAkku(payaZar, kOral) {
+    (இல்லை (வகை(kOral) == "a record")) எனில் { திரும்பு vitY_pizY(400, "கோரிக்கை ஒரு பதிவாக இருக்க வேண்டும்  (the request must be an object)"); }
+    ஒவ்வொரு pulam_ இல் ["eceseZ", "vIqam_urY", "natYmuRY_muqal"] {
+        (இல்லை atiqqaLam_urYyA(புலம்_அல்லது(kOral, pulam_, இன்மை))) எனில் { திரும்பு vitY_pizY(400, pulam_ & " உரை  (" & pulam_ & " must be text)"); }
+    }
+    (நீளம்(kOral["eceseZ"]) < 1 அல்லது நீளம்(kOral["eceseZ"]) > 20) எனில் { திரும்பு vitY_pizY(400, "eceseZ 1 முதல் 20 எழுத்துகள்  (the code is 1 to 20 characters)"); }
+    (இல்லை atiqqaLam_nAL_cariyA(kOral["natYmuRY_muqal"])) எனில் { திரும்பு vitY_pizY(400, "natYmuRY_muqal செல்லாத நாள்  (natYmuRY_muqal is not a real date)"); }
+    kAraNam_ = cattam_pulam_cariyA(kOral);
+    (இல்லை (kAraNam_ == "")) எனில் { திரும்பு vitY_pizY(422, kAraNam_); }
+    தளம்_வினா "SELECT ($1 ~ '^[0-9]{1,3}(\\.[0-9]{1,2})?$' AND $1::text::numeric <= 100) AS \"cari\"", [kOral["vIqam_urY"]], vI_;
+    (இல்லை vI_[0].cari) எனில் { திரும்பு vitY_pizY(422, "வீதம் 0 முதல் 100, இரண்டு தசமம் வரை  (the rate is 0 to 100 with at most two decimals)"); }
+    தளம்_வினா "SELECT to_char(MAX(\"natYmuRY_muqal\"), 'YYYY-MM-DD') AS \"kaTaicY\" FROM \"varivIqam\" WHERE \"kuqqakY_kuRi\" = $1 AND \"eceseZ\" = $2", [payaZar["kuqqakY_kuRi"], kOral["eceseZ"]], mu_;
+    (இல்லை (mu_[0].kaTaicY == இன்மை)) எனில் {
+        (kOral["natYmuRY_muqal"] <= mu_[0].kaTaicY) எனில் { திரும்பு vitY_pizY(409, "இந்த குறியீட்டுக்கு இதற்கு முந்தைய அல்லது அதே நாளில் வீதம் உள்ளது  (this code already has a rate starting on or after that date)"); }
+    }
+    தளம்_செய் "UPDATE \"varivIqam\" SET \"natYmuRY_varY\" = $3::text::date - 1 WHERE \"kuqqakY_kuRi\" = $1 AND \"eceseZ\" = $2 AND \"natYmuRY_varY\" IS NULL", [payaZar["kuqqakY_kuRi"], kOral["eceseZ"], kOral["natYmuRY_muqal"]];
+    தளம்_வினா "INSERT INTO \"varivIqam\" (\"kuqqakY_kuRi\", \"eceseZ\", \"vIqam_urY\", \"natYmuRY_muqal\", \"caripArkkappattaqu\", \"mUlam\") VALUES ($1, $2, $3, $4::text::date, $5::text::boolean, $6) RETURNING \"variqqokY_vIqam_kuRi\"",
+              [payaZar["kuqqakY_kuRi"], kOral["eceseZ"], kOral["vIqam_urY"], kOral["natYmuRY_muqal"], புலம்_அல்லது(kOral, "caripArkkappattaqu", பொய்), kOral["mUlam"]], pu_;
+    kaLam_qaNikkY(payaZar["kuqqakY_kuRi"], payaZar["niRuvaZam_kuRi"], payaZar["payaZar_kuRi"], "tax_rate_create", "varivIqam", pu_[0].variqqokY_vIqam_kuRi, { eceseZ: kOral["eceseZ"], vIqam_urY: kOral["vIqam_urY"], natYmuRY_muqal: kOral["natYmuRY_muqal"] });
+    திரும்பு { nilYk_kuRi: 201, vitY_utal: { variqqokY_vIqam_kuRi: pu_[0].variqqokY_vIqam_kuRi } };
+}
+
+// __vari_caripArkku(பயனர், கோரல்) — POST /api/v1/tax-rates/verify {variqqokY_vIqam_kuRi, caripArkkappattaqu, mUlam}: record that somebody checked (or un-checked) a rate against its source__
+செயல் vari_caripArkku(payaZar, kOral) {
+    (இல்லை (வகை(kOral) == "a record")) எனில் { திரும்பு vitY_pizY(400, "கோரிக்கை ஒரு பதிவாக இருக்க வேண்டும்  (the request must be an object)"); }
+    kuRi_ = புலம்_அல்லது(kOral, "variqqokY_vIqam_kuRi", இன்மை);
+    (இல்லை atiqqaLam_muzu_eNNA(kuRi_)) எனில் { திரும்பு vitY_pizY(400, "variqqokY_vIqam_kuRi முழு எண்  (it must be a whole number)"); }
+    kAraNam_ = cattam_pulam_cariyA(kOral);
+    (இல்லை (kAraNam_ == "")) எனில் { திரும்பு vitY_pizY(422, kAraNam_); }
+    தளம்_வினா "UPDATE \"varivIqam\" SET \"caripArkkappattaqu\" = $3::text::boolean, \"mUlam\" = $4 WHERE \"variqqokY_vIqam_kuRi\" = $1 AND \"kuqqakY_kuRi\" = $2 RETURNING \"eceseZ\"", [kuRi_, payaZar["kuqqakY_kuRi"], புலம்_அல்லது(kOral, "caripArkkappattaqu", பொய்), kOral["mUlam"]], u_;
+    (நீளம்(u_) == 0) எனில் { திரும்பு vitY_pizY(404, "அப்படிப்பட்ட வீதம் இல்லை  (no such rate)"); }
+    kaLam_qaNikkY(payaZar["kuqqakY_kuRi"], payaZar["niRuvaZam_kuRi"], payaZar["payaZar_kuRi"], "tax_rate_verify", "varivIqam", kuRi_, { caripArkkappattaqu: புலம்_அல்லது(kOral, "caripArkkappattaqu", பொய்) });
+    திரும்பு { nilYk_kuRi: 200, vitY_utal: { variqqokY_vIqam_kuRi: kuRi_, mARRiyaqu: மெய் } };
+}
+
+// __attavaNY_uruvAkku(பயனர், கோரல்) — POST /api/v1/schedules {kuRiccol, qEvYppatum_marunquccIttu, paqivEtu_qEvY, natYmuRY_muqal, mUlam, caripArkkappattaqu}: a drug schedule in force from a date__
+செயல் attavaNY_uruvAkku(payaZar, kOral) {
+    (இல்லை (வகை(kOral) == "a record")) எனில் { திரும்பு vitY_pizY(400, "கோரிக்கை ஒரு பதிவாக இருக்க வேண்டும்  (the request must be an object)"); }
+    ஒவ்வொரு pulam_ இல் ["kuRiccol", "natYmuRY_muqal"] {
+        (இல்லை atiqqaLam_urYyA(புலம்_அல்லது(kOral, pulam_, இன்மை))) எனில் { திரும்பு vitY_pizY(400, pulam_ & " உரை  (" & pulam_ & " must be text)"); }
+    }
+    ஒவ்வொரு pulam_ இல் ["qEvYppatum_marunquccIttu", "paqivEtu_qEvY"] {
+        (இல்லை (வகை(புலம்_அல்லது(kOral, pulam_, இன்மை)) == "a boolean")) எனில் { திரும்பு vitY_pizY(400, pulam_ & " மெய் அல்லது பொய்  (" & pulam_ & " must be true or false)"); }
+    }
+    (நீளம்(kOral["kuRiccol"]) < 1 அல்லது நீளம்(kOral["kuRiccol"]) > 40) எனில் { திரும்பு vitY_pizY(400, "kuRiccol 1 முதல் 40 எழுத்துகள்  (the schedule code is 1 to 40 characters)"); }
+    (இல்லை atiqqaLam_nAL_cariyA(kOral["natYmuRY_muqal"])) எனில் { திரும்பு vitY_pizY(400, "natYmuRY_muqal செல்லாத நாள்  (natYmuRY_muqal is not a real date)"); }
+    kAraNam_ = cattam_pulam_cariyA(kOral);
+    (இல்லை (kAraNam_ == "")) எனில் { திரும்பு vitY_pizY(422, kAraNam_); }
+    தளம்_வினா "SELECT 1 AS n FROM \"marunqu_attavaNY\" WHERE \"kuqqakY_kuRi\" = $1 AND \"kuRiccol\" = $2 AND \"natYmuRY_muqal\" = $3::text::date", [payaZar["kuqqakY_kuRi"], kOral["kuRiccol"], kOral["natYmuRY_muqal"]], iru_;
+    (நீளம்(iru_) > 0) எனில் { திரும்பு vitY_pizY(409, "இந்த நாளில் இந்த அட்டவணை ஏற்கனவே உள்ளது  (this schedule already has a row starting that day)"); }
+    தளம்_செய் "INSERT INTO \"marunqu_attavaNY\" (\"kuRiccol\", \"kuqqakY_kuRi\", \"qEvYppatum_marunquccIttu\", \"paqivEtu_qEvY\", \"caripArkkappattaqu\", \"mUlam\", \"natYmuRY_muqal\") VALUES ($1, $2, $3::text::boolean, $4::text::boolean, $5::text::boolean, $6, $7::text::date)",
+              [kOral["kuRiccol"], payaZar["kuqqakY_kuRi"], kOral["qEvYppatum_marunquccIttu"], kOral["paqivEtu_qEvY"], புலம்_அல்லது(kOral, "caripArkkappattaqu", பொய்), kOral["mUlam"], kOral["natYmuRY_muqal"]];
+    kaLam_qaNikkY(payaZar["kuqqakY_kuRi"], payaZar["niRuvaZam_kuRi"], payaZar["payaZar_kuRi"], "schedule_create", "marunqu_attavaNY", இன்மை, { kuRiccol: kOral["kuRiccol"], natYmuRY_muqal: kOral["natYmuRY_muqal"] });
+    திரும்பு { nilYk_kuRi: 201, vitY_utal: { kuRiccol: kOral["kuRiccol"] } };
+}
+
+// __attavaNY_caripArkku(பயனர், கோரல்) — POST /api/v1/schedules/verify {kuRiccol, natYmuRY_muqal, caripArkkappattaqu, mUlam}__
+செயல் attavaNY_caripArkku(payaZar, kOral) {
+    (இல்லை (வகை(kOral) == "a record")) எனில் { திரும்பு vitY_pizY(400, "கோரிக்கை ஒரு பதிவாக இருக்க வேண்டும்  (the request must be an object)"); }
+    ஒவ்வொரு pulam_ இல் ["kuRiccol", "natYmuRY_muqal"] {
+        (இல்லை atiqqaLam_urYyA(புலம்_அல்லது(kOral, pulam_, இன்மை))) எனில் { திரும்பு vitY_pizY(400, pulam_ & " உரை  (" & pulam_ & " must be text)"); }
+    }
+    kAraNam_ = cattam_pulam_cariyA(kOral);
+    (இல்லை (kAraNam_ == "")) எனில் { திரும்பு vitY_pizY(422, kAraNam_); }
+    தளம்_வினா "UPDATE \"marunqu_attavaNY\" SET \"caripArkkappattaqu\" = $4::text::boolean, \"mUlam\" = $5 WHERE \"kuqqakY_kuRi\" = $1 AND \"kuRiccol\" = $2 AND \"natYmuRY_muqal\" = $3::text::date RETURNING \"kuRiccol\"",
+              [payaZar["kuqqakY_kuRi"], kOral["kuRiccol"], kOral["natYmuRY_muqal"], புலம்_அல்லது(kOral, "caripArkkappattaqu", பொய்), kOral["mUlam"]], u_;
+    (நீளம்(u_) == 0) எனில் { திரும்பு vitY_pizY(404, "அப்படிப்பட்ட அட்டவணை இல்லை  (no such schedule row)"); }
+    kaLam_qaNikkY(payaZar["kuqqakY_kuRi"], payaZar["niRuvaZam_kuRi"], payaZar["payaZar_kuRi"], "schedule_verify", "marunqu_attavaNY", இன்மை, { kuRiccol: kOral["kuRiccol"], caripArkkappattaqu: புலம்_அல்லது(kOral, "caripArkkappattaqu", பொய்) });
+    திரும்பு { nilYk_kuRi: 200, vitY_utal: { kuRiccol: kOral["kuRiccol"], mARRiyaqu: மெய் } };
+}
